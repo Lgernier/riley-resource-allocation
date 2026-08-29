@@ -13,7 +13,7 @@ Backend/data/riley*.db
 Backend/__pycache__/
 Backend/.venv/
 Backend/venv/
-Backend/static/
+# Commit Backend/static so Render free does not need Node during build
 Frontend/node_modules/
 Frontend/dist/
 .pytest_cache/

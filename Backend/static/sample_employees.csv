@@ -1,0 +1,16 @@
+employee_id,employee_name,role,team,skill_tags,capacity_hours_per_week,allocated_hours,email
+E001,Alice Johnson,Data Analyst,Data/Analysis,"Python,SQL,Tableau,Data Visualization",40,32,alice.johnson@company.com
+E002,Bob Smith,SEO Specialist,SEO,"SEO,Google Analytics,Content Strategy,Keyword Research",40,36,bob.smith@company.com
+E003,Carol White,SEM Manager,SEM,"Google Ads,Bing Ads,Analytics,PPC,Campaign Management",40,34,carol.white@company.com
+E004,David Brown,Social Media Manager,Paid Social,"Facebook Ads,Instagram,TikTok,Content Creation,Social Analytics",40,28,david.brown@company.com
+E005,Emily Davis,Frontend Developer,Engineering,"React,JavaScript,TypeScript,CSS,HTML",40,38,emily.davis@company.com
+E006,Frank Wilson,Backend Developer,Engineering,"Node.js,Python,Django,PostgreSQL,REST APIs",40,40,frank.wilson@company.com
+E007,Grace Lee,UI/UX Designer,Design,"Figma,Adobe XD,Prototyping,User Research,Wireframing",40,30,grace.lee@company.com
+E008,Henry Martinez,Project Manager,Pool,"Agile,Scrum,JIRA,Stakeholder Management,Risk Management",40,20,henry.martinez@company.com
+E009,Isabel Garcia,Content Writer,SEO,"Content Strategy,SEO Writing,Blog Writing,Copywriting",40,25,isabel.garcia@company.com
+E010,Jack Thompson,DevOps Engineer,Engineering,"AWS,Docker,Kubernetes,CI/CD,Terraform",40,35,jack.thompson@company.com
+E011,Karen Rodriguez,QA Engineer,Engineering,"Selenium,Test Automation,Manual Testing,JIRA,Cypress",40,22,karen.rodriguez@company.com
+E012,Liam O'Brien,Marketing Analyst,Data/Analysis,"Google Analytics,Data Analysis,Reporting,Excel,SQL",40,18,liam.obrien@company.com
+E013,Maria Santos,Graphic Designer,Design,"Photoshop,Illustrator,InDesign,Brand Design,Print Design",40,15,maria.santos@company.com
+E014,Nathan Kim,Full Stack Developer,Engineering,"React,Node.js,MongoDB,Express,GraphQL",40,0,nathan.kim@company.com
+E015,Olivia Chen,SEO Director,SEO,"Technical SEO,Link Building,Site Audits,Schema Markup,International SEO",40,0,olivia.chen@company.com
