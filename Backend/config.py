@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     groq_base_url: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
     anthropic_api_key: Optional[str] = os.getenv("ANTHROPIC_API_KEY")
     anthropic_base_url: str = os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com")
+    # Required for multi-workspace / identity-linked Anthropic keys (wrkspc_...)
+    anthropic_workspace_id: Optional[str] = os.getenv("ANTHROPIC_WORKSPACE_ID")
 
     # Rate limit for AI endpoints (per IP / minute) — protects free-tier owners
     ai_rate_limit_per_minute: int = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "20"))

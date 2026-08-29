@@ -109,6 +109,9 @@ def anthropic_chat(
         "anthropic-version": "2023-06-01",
         "Content-Type": "application/json",
     }
+    workspace_id = settings.anthropic_workspace_id
+    if workspace_id:
+        headers["anthropic-workspace-id"] = workspace_id
     payload: Dict[str, Any] = {
         "model": model,
         "max_tokens": max_tokens,
