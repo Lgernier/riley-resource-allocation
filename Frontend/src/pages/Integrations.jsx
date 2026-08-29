@@ -14,6 +14,7 @@ import {
   getAiProvider,
   setAiProvider as saveProviderLocal,
 } from '../services/aiSettings';
+import { API_URL } from '../services/api';
 
 const Integrations = () => {
   const [connecting, setConnecting] = useState(null);
@@ -393,7 +394,7 @@ const Integrations = () => {
           </div>
           <button
             type="button"
-            onClick={() => window.open(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/docs`, '_blank')}
+            onClick={() => window.open(`${API_URL || ''}/docs`, '_blank')}
             className="bg-discord-purple hover:bg-indigo-600 text-white px-4 py-2 rounded-md font-medium"
           >
             View API Docs

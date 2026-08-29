@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import api from '../services/api';
+import api, { API_URL } from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiHome,
@@ -222,7 +222,7 @@ const Layout = () => {
               
               <button
                 type="button"
-                onClick={() => window.open(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/docs`, '_blank')}
+                onClick={() => window.open(`${API_URL || ''}/docs`, '_blank')}
                 className="p-2 rounded-md text-gray-400 hover:text-white hover:bg-discord-hover transition-colors"
                 title="API Settings"
               >

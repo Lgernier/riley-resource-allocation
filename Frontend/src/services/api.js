@@ -1,7 +1,12 @@
 import axios from 'axios';
 import { getAiHeaders } from './aiSettings';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_URL =
+  import.meta.env.VITE_API_URL !== undefined && import.meta.env.VITE_API_URL !== ''
+    ? import.meta.env.VITE_API_URL
+    : import.meta.env.PROD
+      ? '' // same-origin when API serves the SPA (Render all-in-one)
+      : 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_URL,

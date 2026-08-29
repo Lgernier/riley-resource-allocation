@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException, UploadFile, File, Query, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import pandas as pd
@@ -1421,6 +1423,25 @@ async def upload_tasks_csv(file: UploadFile = File(...)):
         await create_task(task)
         count += 1
     return {"message": f"Successfully imported {count} tasks", "count": count}
+
+# ---- Serve built React SPA (portfolio all-in-one on Render) ----
+_STATIC_DIR = Path(__file__).resolve().parent / "static"
+if _STATIC_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=str(_STATIC_DIR / "assets")), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def spa_fallback(full_path: str):
+        # Don't shadow API routes that somehow miss (safety)
+        api_prefixes = (
+            "employees", "projects", "teams", "tasks", "allocate", "ai",
+            "upload", "reports", "health", "docs", "openapi.json", "redoc",
+        )
+        if full_path.split("/")[0] in api_prefixes:
+            raise HTTPException(status_code=404, detail="Not found")
+        index = _STATIC_DIR / "index.html"
+        if index.exists():
+            return FileResponse(index)
+        raise HTTPException(status_code=404, detail="Frontend not built")
 
 if __name__ == "__main__":
     import uvicorn
