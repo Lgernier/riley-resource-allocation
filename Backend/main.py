@@ -23,7 +23,7 @@ from database import (
     get_ai_usage,
     current_month_period,
 )
-from llm_provider import call_llm, provider_status, PROVIDER_MODELS, DEFAULT_MODELS
+from llm_provider import call_llm, provider_status, PROVIDER_MODELS, DEFAULT_MODELS, server_api_key
 from ollama_agent import (
     check_ollama_connection,
     list_available_models,
@@ -1125,7 +1125,7 @@ async def suggest_allocations(
             pass
     return suggest_project_allocations(project_id)
 
-# ---- AI endpoints (demo / ollama / openai / groq BYOK) ----
+# ---- AI endpoints (demo / ollama / openai / groq / anthropic BYOK) ----
 
 @app.get("/ai/status")
 async def ai_status(
@@ -1146,6 +1146,7 @@ async def ai_status(
             {"id": "demo", "label": "Demo (rule-based)", "needs_key": False},
             {"id": "openai", "label": "OpenAI (BYOK)", "needs_key": True},
             {"id": "groq", "label": "Groq (BYOK)", "needs_key": True},
+            {"id": "anthropic", "label": "Claude / Anthropic (BYOK)", "needs_key": True},
             {"id": "ollama", "label": "Ollama (local)", "needs_key": False},
         ],
         "connected": status.get("connected", False),
@@ -1173,8 +1174,8 @@ async def ai_models(
 @app.put("/ai/provider")
 async def set_ai_provider(body: AIProviderRequest):
     provider = body.provider.lower()
-    if provider not in ("demo", "ollama", "openai", "groq"):
-        raise HTTPException(status_code=400, detail="provider must be demo|ollama|openai|groq")
+    if provider not in ("demo", "ollama", "openai", "groq", "anthropic"):
+        raise HTTPException(status_code=400, detail="provider must be demo|ollama|openai|groq|anthropic")
     ai_settings["provider"] = provider
     if body.model:
         ai_settings["model"] = body.model
@@ -1218,7 +1219,7 @@ async def ai_chat(
         fallback = _fallback_ai_response(body.message, body.mode, body.project_id)
         return {**fallback, "provider": provider, "model": model, "ollama_connected": False, "ai_usage": usage}
 
-    if provider in ("openai", "groq") and not (api_key or (settings.openai_api_key if provider == "openai" else settings.groq_api_key)):
+    if provider in ("openai", "groq", "anthropic") and not (api_key or server_api_key(provider)):
         fallback = _fallback_ai_response(body.message, body.mode, body.project_id)
         return {
             **fallback,
@@ -1291,7 +1292,7 @@ async def ai_smart_allocate(
             "ai_usage": usage,
         }
 
-    if provider in ("openai", "groq") and not (api_key or (settings.openai_api_key if provider == "openai" else settings.groq_api_key)):
+    if provider in ("openai", "groq", "anthropic") and not (api_key or server_api_key(provider)):
         return {
             "answer": f"{provider.upper()} API key required. Add it in Integrations (BYOK).",
             "allocation": rule,

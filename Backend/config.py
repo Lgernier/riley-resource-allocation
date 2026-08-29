@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     seed_employees_csv: str = os.getenv("SEED_EMPLOYEES_CSV", "data/seed_employees.csv")
     seed_projects_csv: str = os.getenv("SEED_PROJECTS_CSV", "data/seed_projects.csv")
 
-    # AI provider: demo | ollama | openai | groq
+    # AI provider: demo | ollama | openai | groq | anthropic
     ai_provider: str = os.getenv("AI_PROVIDER", "demo")
     ollama_url: str = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3:instruct")
@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     openai_base_url: str = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     groq_api_key: Optional[str] = os.getenv("GROQ_API_KEY")
     groq_base_url: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+    anthropic_api_key: Optional[str] = os.getenv("ANTHROPIC_API_KEY")
+    anthropic_base_url: str = os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com")
 
     # Rate limit for AI endpoints (per IP / minute) — protects free-tier owners
     ai_rate_limit_per_minute: int = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "20"))

@@ -47,6 +47,7 @@ const Integrations = () => {
     { id: 'demo', label: 'Demo (rule-based)', needs_key: false },
     { id: 'openai', label: 'OpenAI (BYOK)', needs_key: true },
     { id: 'groq', label: 'Groq (BYOK)', needs_key: true },
+    { id: 'anthropic', label: 'Claude / Anthropic (BYOK)', needs_key: true },
     { id: 'ollama', label: 'Ollama (local)', needs_key: false },
   ];
 
@@ -256,11 +257,13 @@ const Integrations = () => {
           </div>
         </div>
 
-        {(provider === 'openai' || provider === 'groq') && (
+        {(provider === 'openai' || provider === 'groq' || provider === 'anthropic') && (
           <div className="mt-4">
             <label className="text-xs text-gray-500 mb-1 block flex items-center gap-2">
               <FiKey className="w-3 h-3" />
-              Your {provider === 'openai' ? 'OpenAI' : 'Groq'} API key (session only)
+              Your{' '}
+              {provider === 'openai' ? 'OpenAI' : provider === 'groq' ? 'Groq' : 'Anthropic'}{' '}
+              API key (session only — optional if the server already has a key)
             </label>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -268,7 +271,9 @@ const Integrations = () => {
                   type={showKey ? 'text' : 'password'}
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
-                  placeholder={provider === 'openai' ? 'sk-...' : 'gsk_...'}
+                  placeholder={
+                    provider === 'openai' ? 'sk-...' : provider === 'groq' ? 'gsk_...' : 'sk-ant-...'
+                  }
                   className="w-full bg-discord-darker text-white text-sm px-3 py-2 pr-10 rounded border border-discord-light focus:border-purple-500 focus:outline-none"
                   autoComplete="off"
                 />
@@ -293,8 +298,10 @@ const Integrations = () => {
               Keys are never written to the server database. Get keys at{' '}
               {provider === 'openai' ? (
                 <a className="text-purple-400 hover:underline" href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">platform.openai.com</a>
-              ) : (
+              ) : provider === 'groq' ? (
                 <a className="text-purple-400 hover:underline" href="https://console.groq.com/keys" target="_blank" rel="noreferrer">console.groq.com</a>
+              ) : (
+                <a className="text-purple-400 hover:underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com</a>
               )}
             </p>
           </div>

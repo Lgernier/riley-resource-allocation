@@ -1,12 +1,12 @@
 """
 Multi-provider LLM chat for RILEY portfolio deploys.
-Supports: demo (no LLM), ollama, openai, groq.
+Supports: demo (no LLM), ollama, openai, groq, anthropic.
 BYOK keys are passed per-request and never persisted.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
@@ -27,6 +27,11 @@ PROVIDER_MODELS = {
         {"id": "llama-3.1-8b-instant", "label": "Llama 3.1 8B", "description": "Fast & free-tier friendly"},
         {"id": "mixtral-8x7b-32768", "label": "Mixtral 8x7B", "description": "Good tool use"},
     ],
+    "anthropic": [
+        {"id": "claude-sonnet-4-20250514", "label": "Claude Sonnet 4", "description": "Best balance"},
+        {"id": "claude-3-5-haiku-latest", "label": "Claude 3.5 Haiku", "description": "Fast & cheap"},
+        {"id": "claude-opus-4-20250514", "label": "Claude Opus 4", "description": "Strongest reasoning"},
+    ],
 }
 
 DEFAULT_MODELS = {
@@ -34,6 +39,7 @@ DEFAULT_MODELS = {
     "ollama": settings.ollama_model,
     "openai": "gpt-4o-mini",
     "groq": "llama-3.1-8b-instant",
+    "anthropic": "claude-sonnet-4-20250514",
 }
 
 
@@ -63,6 +69,73 @@ def openai_compatible_chat(
     if not choices:
         return ""
     return ((choices[0].get("message") or {}).get("content") or "").strip()
+
+
+def _split_system_messages(messages: List[Dict[str, str]]) -> Tuple[Optional[str], List[Dict[str, str]]]:
+    system_parts: List[str] = []
+    converted: List[Dict[str, str]] = []
+    for msg in messages:
+        role = (msg.get("role") or "user").lower()
+        content = msg.get("content") or ""
+        if role == "system":
+            if content.strip():
+                system_parts.append(content)
+            continue
+        if role not in ("user", "assistant"):
+            role = "user"
+        # Anthropic requires alternating user/assistant; merge consecutive same roles
+        if converted and converted[-1]["role"] == role:
+            converted[-1]["content"] += "\n\n" + content
+        else:
+            converted.append({"role": role, "content": content})
+    if converted and converted[0]["role"] != "user":
+        converted.insert(0, {"role": "user", "content": "(continue)"})
+    return ("\n\n".join(system_parts) if system_parts else None), converted
+
+
+def anthropic_chat(
+    *,
+    api_key: str,
+    model: str,
+    messages: List[Dict[str, str]],
+    temperature: float = 0.2,
+    timeout: int = 90,
+    max_tokens: int = 4096,
+) -> str:
+    system, converted = _split_system_messages(messages)
+    url = settings.anthropic_base_url.rstrip("/") + "/v1/messages"
+    headers = {
+        "x-api-key": api_key,
+        "anthropic-version": "2023-06-01",
+        "Content-Type": "application/json",
+    }
+    payload: Dict[str, Any] = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "messages": converted or [{"role": "user", "content": "Hello"}],
+    }
+    if system:
+        payload["system"] = system
+    resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
+    if resp.status_code >= 400:
+        detail = resp.text[:500]
+        raise RuntimeError(f"Anthropic API error {resp.status_code}: {detail}")
+    data = resp.json()
+    blocks = data.get("content") or []
+    texts = [b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"]
+    return "\n".join(t for t in texts if t).strip()
+
+
+def server_api_key(provider: str) -> Optional[str]:
+    provider = (provider or "").lower()
+    if provider == "openai":
+        return settings.openai_api_key
+    if provider == "groq":
+        return settings.groq_api_key
+    if provider == "anthropic":
+        return settings.anthropic_api_key
+    return None
 
 
 def call_llm(
@@ -107,6 +180,18 @@ def call_llm(
             timeout=settings.llm_timeout,
         )
 
+    if provider == "anthropic":
+        key = api_key or settings.anthropic_api_key
+        if not key:
+            raise RuntimeError("Anthropic API key required. Paste your key in Integrations.")
+        return anthropic_chat(
+            api_key=key,
+            model=model or DEFAULT_MODELS["anthropic"],
+            messages=messages,
+            temperature=temperature,
+            timeout=settings.llm_timeout,
+        )
+
     raise RuntimeError(f"Unknown AI provider: {provider}")
 
 
@@ -139,5 +224,14 @@ def provider_status(provider: str, api_key: Optional[str] = None) -> Dict[str, A
             "label": "Groq",
             "models": PROVIDER_MODELS["groq"],
             "has_server_key": bool(settings.groq_api_key),
+        }
+    if provider == "anthropic":
+        has_key = bool(api_key or settings.anthropic_api_key)
+        return {
+            "connected": has_key,
+            "needs_key": True,
+            "label": "Anthropic (Claude)",
+            "models": PROVIDER_MODELS["anthropic"],
+            "has_server_key": bool(settings.anthropic_api_key),
         }
     return {"connected": False, "needs_key": False, "label": provider}
