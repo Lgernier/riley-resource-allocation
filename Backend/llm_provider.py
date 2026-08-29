@@ -28,9 +28,10 @@ PROVIDER_MODELS = {
         {"id": "mixtral-8x7b-32768", "label": "Mixtral 8x7B", "description": "Good tool use"},
     ],
     "anthropic": [
-        {"id": "claude-sonnet-4-20250514", "label": "Claude Sonnet 4", "description": "Best balance"},
-        {"id": "claude-3-5-haiku-latest", "label": "Claude 3.5 Haiku", "description": "Fast & cheap"},
-        {"id": "claude-opus-4-20250514", "label": "Claude Opus 4", "description": "Strongest reasoning"},
+        {"id": "claude-sonnet-5", "label": "Claude Sonnet 5", "description": "Best balance"},
+        {"id": "claude-haiku-4-5-20251001", "label": "Claude Haiku 4.5", "description": "Fast & cheap"},
+        {"id": "claude-opus-5", "label": "Claude Opus 5", "description": "Strongest reasoning"},
+        {"id": "claude-sonnet-4-5-20250929", "label": "Claude Sonnet 4.5", "description": "Prior Sonnet"},
     ],
 }
 
@@ -39,7 +40,7 @@ DEFAULT_MODELS = {
     "ollama": settings.ollama_model,
     "openai": "gpt-4o-mini",
     "groq": "llama-3.1-8b-instant",
-    "anthropic": "claude-sonnet-4-20250514",
+    "anthropic": "claude-sonnet-5",
 }
 
 
@@ -115,9 +116,9 @@ def anthropic_chat(
     payload: Dict[str, Any] = {
         "model": model,
         "max_tokens": max_tokens,
-        "temperature": temperature,
         "messages": converted or [{"role": "user", "content": "Hello"}],
     }
+    # Newer Claude models reject temperature; omit it for reliability.
     if system:
         payload["system"] = system
     resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
