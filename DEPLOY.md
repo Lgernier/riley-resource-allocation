@@ -12,7 +12,21 @@ Netlify (free)                     Render free web service
 └──────────────────┘               └─────────────────────────┘
 ```
 
-## 1. Deploy the API (Render)
+## 1. One-click deploy (recommended)
+
+Repo: https://github.com/Lgernier/riley-resource-allocation
+
+**Deploy to Render (API + UI together):**  
+https://render.com/deploy?repo=https://github.com/Lgernier/riley-resource-allocation
+
+1. Sign in to Render with GitHub
+2. Click **Apply** on the Blueprint (`render.yaml`)
+3. Wait for the first build (~3–5 min; installs Node + Python)
+4. Open the `.onrender.com` URL — SPA + API on one host
+
+Monthly AI caps (defaults): **500 site-wide / 50 per visitor** via `AI_MONTHLY_CALL_LIMIT` and `AI_MONTHLY_CALL_LIMIT_PER_IP`.
+
+## 1b. Deploy the API only (Render)
 
 1. Push this repo to GitHub.
 2. [Render Dashboard](https://dashboard.render.com) → **New → Web Service**.
