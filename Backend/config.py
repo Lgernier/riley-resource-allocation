@@ -2,19 +2,32 @@
 Configuration settings for RILEY (local + Netlify/Render portfolio deploys)
 """
 
+import json
 import os
-from typing import List, Optional
+from typing import Any, List, Optional
 
-try:
-    from pydantic_settings import BaseSettings
-except ImportError:
-    from pydantic import BaseSettings
+from pydantic_settings import BaseSettings
 
 
-def _split_origins(value: Optional[str]) -> List[str]:
-    if not value or value.strip() == "*":
+def parse_cors_origins(value: Any) -> List[str]:
+    """Accept *, comma-separated hosts, or JSON list (Render/pydantic-settings safe)."""
+    if value is None:
         return ["*"]
-    return [o.strip() for o in value.split(",") if o.strip()]
+    if isinstance(value, list):
+        return [str(o).strip() for o in value if str(o).strip()] or ["*"]
+    if isinstance(value, str):
+        text = value.strip()
+        if not text or text == "*":
+            return ["*"]
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, list):
+                    return [str(o).strip() for o in parsed if str(o).strip()] or ["*"]
+            except json.JSONDecodeError:
+                pass
+        return [o.strip() for o in text.split(",") if o.strip()] or ["*"]
+    return ["*"]
 
 
 class Settings(BaseSettings):
@@ -56,8 +69,8 @@ class Settings(BaseSettings):
     api_version: str = "2.1.0"
     api_description: str = "Portfolio-ready AI resource allocation (demo + BYOK)"
 
-    # CORS — set CORS_ORIGINS=https://your-app.netlify.app,http://localhost:3000
-    cors_origins: List[str] = _split_origins(os.getenv("CORS_ORIGINS", "*"))
+    # Keep as str so CORS_ORIGINS=* does not trip pydantic-settings JSON list decoding
+    cors_origins: str = "*"
     cors_allow_credentials: bool = True
     cors_allow_methods: list = ["*"]
     cors_allow_headers: list = ["*"]
@@ -74,6 +87,9 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
+
+    def cors_origin_list(self) -> List[str]:
+        return parse_cors_origins(self.cors_origins)
 
 
 settings = Settings()
