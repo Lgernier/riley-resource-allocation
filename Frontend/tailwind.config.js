@@ -7,54 +7,62 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Discord-inspired dark theme
-        'discord-dark': '#36393f',
-        'discord-darker': '#2f3136',
-        'discord-darkest': '#202225',
-        'discord-light': '#40444b',
-        'discord-hover': '#32353b',
-        'discord-purple': '#5865F2',
-        'discord-green': '#3ba55d',
-        'discord-red': '#ed4245',
-        
-        // ChatGPT-inspired colors
-        'gpt-gray': '#343541',
-        'gpt-dark': '#202123',
-        'gpt-border': '#4e4f60',
-        'gpt-text': '#d1d5db',
-        'gpt-green': '#10a37f',
-        
-        // Jira-inspired colors
-        'jira-blue': '#0052CC',
-        'jira-purple': '#5243AA',
-        'jira-green': '#00875A',
-        'jira-yellow': '#FFAB00',
-        'jira-red': '#DE350B',
-        
-        // Custom brand colors
-        'brand': {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
-        }
+        // Charcoal Ink workbench (21st-inspired) — keep discord-* aliases for legacy pages
+        riley: {
+          ink: '#0c0f12',
+          panel: '#14191f',
+          raised: '#1a2129',
+          line: 'rgba(232, 238, 244, 0.08)',
+          fog: '#9aa7b5',
+          mist: '#c5d0db',
+          chalk: '#e8eef4',
+          signal: '#2dd4bf',
+          'signal-dim': '#14b8a6',
+          warn: '#e8b86d',
+          danger: '#f07178',
+          ok: '#7fd99a',
+        },
+        'discord-dark': '#1a2129',
+        'discord-darker': '#14191f',
+        'discord-darkest': '#0c0f12',
+        'discord-light': '#24303a',
+        'discord-hover': '#1e2832',
+        'discord-purple': '#2dd4bf',
+        'discord-green': '#7fd99a',
+        'discord-red': '#f07178',
+        'gpt-gray': '#10151a',
+        'gpt-dark': '#0c0f12',
+        'gpt-border': '#24303a',
+        'gpt-text': '#c5d0db',
+        'gpt-green': '#2dd4bf',
+        'jira-blue': '#5b9fd4',
+        'jira-purple': '#2dd4bf',
+        'jira-green': '#7fd99a',
+        'jira-yellow': '#e8b86d',
+        'jira-red': '#f07178',
+        brand: {
+          50: '#f0fdfa',
+          100: '#ccfbf1',
+          200: '#99f6e4',
+          300: '#5eead4',
+          400: '#2dd4bf',
+          500: '#14b8a6',
+          600: '#0d9488',
+          700: '#0f766e',
+          800: '#115e59',
+          900: '#134e4a',
+        },
       },
       fontFamily: {
-        'sans': ['Inter', 'system-ui', 'sans-serif'],
-        'mono': ['JetBrains Mono', 'monospace'],
+        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        display: ['Sora', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       animation: {
         'slide-up': 'slideUp 0.3s ease-out',
         'slide-down': 'slideDown 0.3s ease-out',
         'fade-in': 'fadeIn 0.2s ease-in',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'typing': 'typing 1.5s steps(30, end), blink 0.5s step-end infinite alternate',
       },
       keyframes: {
         slideUp: {
@@ -69,21 +77,14 @@ export default {
           '0%': { opacity: 0 },
           '100%': { opacity: 1 },
         },
-        typing: {
-          'from': { width: '0' },
-          'to': { width: '100%' },
-        },
-        blink: {
-          '50%': { borderColor: 'transparent' },
-        }
       },
       boxShadow: {
-        'glow': '0 0 20px rgba(88, 101, 242, 0.3)',
-        'glow-green': '0 0 20px rgba(16, 163, 127, 0.3)',
+        soft: '0 8px 30px rgba(0, 0, 0, 0.28)',
+        inset: 'inset 0 1px 0 rgba(255,255,255,0.04)',
       },
       backdropBlur: {
-        'xs': '2px',
-      }
+        xs: '2px',
+      },
     },
   },
   plugins: [],

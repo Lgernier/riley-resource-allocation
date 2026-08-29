@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Global Styles */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -14,176 +13,121 @@ html {
 }
 
 body {
-  @apply bg-discord-darkest text-gray-100;
-  font-family: 'Inter', system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  @apply bg-riley-ink text-riley-chalk antialiased;
+  font-family: 'DM Sans', system-ui, sans-serif;
 }
 
-/* Scrollbar Styling - Discord-like */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-discord-darker;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-discord-light rounded;
+  @apply bg-riley-raised rounded;
   border: 2px solid transparent;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-500;
+  background: #2a3540;
 }
 
-/* Custom Components */
 @layer components {
-  /* Discord-style sidebar item */
+  .riley-shell {
+    @apply relative bg-riley-ink;
+  }
+
+  .riley-mesh {
+    background-color: #10151a;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 10% -10%, rgba(45, 212, 191, 0.12), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(91, 159, 212, 0.08), transparent 50%),
+      linear-gradient(180deg, rgba(20, 25, 31, 0.2), transparent 40%);
+  }
+
+  .riley-glass {
+    @apply bg-riley-panel/80 backdrop-blur-xl border-r border-white/[0.06] shadow-inset;
+  }
+
+  .riley-panel {
+    @apply bg-riley-panel/90 border border-white/[0.06] rounded-xl shadow-soft;
+  }
+
+  .riley-rail {
+    @apply absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-riley-signal;
+  }
+
   .sidebar-item {
-    @apply flex items-center gap-3 px-2 py-1.5 rounded-md text-gray-400 hover:text-gray-100 hover:bg-discord-hover transition-all cursor-pointer;
+    @apply relative flex items-center gap-3 px-2.5 py-2 rounded-lg text-riley-fog hover:text-riley-chalk hover:bg-white/[0.04] transition-colors cursor-pointer;
   }
-  
+
   .sidebar-item.active {
-    @apply text-white bg-discord-hover;
+    @apply text-riley-chalk bg-white/[0.06];
   }
-  
-  /* ChatGPT-style chat message */
+
   .chat-message {
-    @apply flex gap-4 p-4 hover:bg-gpt-gray/30 transition-colors;
+    @apply flex gap-4 p-4 hover:bg-white/[0.03] transition-colors;
   }
-  
-  /* Jira-style card */
+
   .task-card {
-    @apply bg-discord-dark rounded-lg p-4 border border-discord-light hover:border-discord-purple transition-all cursor-pointer;
+    @apply bg-riley-panel rounded-xl p-4 border border-white/[0.06] hover:border-riley-signal/40 transition-all cursor-pointer;
   }
-  
-  /* Buttons */
+
   .btn-primary {
-    @apply bg-discord-purple hover:bg-indigo-600 text-white px-4 py-2 rounded-md font-medium transition-all hover:shadow-glow;
+    @apply bg-riley-signal hover:bg-riley-signal-dim text-riley-ink px-4 py-2 rounded-lg font-semibold transition-colors;
   }
-  
+
   .btn-secondary {
-    @apply bg-discord-light hover:bg-discord-hover text-gray-300 px-4 py-2 rounded-md font-medium transition-all;
+    @apply bg-white/[0.06] hover:bg-white/[0.1] text-riley-mist px-4 py-2 rounded-lg font-medium transition-colors border border-white/[0.06];
   }
-  
+
   .btn-success {
-    @apply bg-discord-green hover:bg-green-600 text-white px-4 py-2 rounded-md font-medium transition-all;
+    @apply bg-riley-ok/20 hover:bg-riley-ok/30 text-riley-ok px-4 py-2 rounded-lg font-medium transition-colors border border-riley-ok/30;
   }
-  
+
   .btn-danger {
-    @apply bg-discord-red hover:bg-red-600 text-white px-4 py-2 rounded-md font-medium transition-all;
+    @apply bg-riley-danger/20 hover:bg-riley-danger/30 text-riley-danger px-4 py-2 rounded-lg font-medium transition-colors border border-riley-danger/30;
   }
-  
-  /* Input fields */
+
   .input-field {
-    @apply bg-discord-light border border-discord-hover rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-discord-purple focus:ring-1 focus:ring-discord-purple transition-all;
+    @apply bg-riley-raised border border-white/[0.08] rounded-lg px-3 py-2 text-riley-chalk placeholder-riley-fog/70 focus:outline-none focus:border-riley-signal/50 focus:ring-1 focus:ring-riley-signal/30 transition-all;
   }
-  
-  /* Select dropdown */
+
   .select-field {
-    @apply bg-discord-light border border-discord-hover rounded-md px-3 py-2 text-gray-100 focus:outline-none focus:border-discord-purple transition-all;
+    @apply bg-riley-raised border border-white/[0.08] rounded-lg px-3 py-2 text-riley-chalk focus:outline-none focus:border-riley-signal/50 transition-all;
   }
-  
-  /* Status badges */
+
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium;
   }
-  
+
   .badge-success {
-    @apply bg-green-500/20 text-green-400 border border-green-500/30;
+    @apply bg-riley-ok/15 text-riley-ok border border-riley-ok/25;
   }
-  
+
   .badge-warning {
-    @apply bg-yellow-500/20 text-yellow-400 border border-yellow-500/30;
+    @apply bg-riley-warn/15 text-riley-warn border border-riley-warn/25;
   }
-  
+
   .badge-danger {
-    @apply bg-red-500/20 text-red-400 border border-red-500/30;
+    @apply bg-riley-danger/15 text-riley-danger border border-riley-danger/25;
   }
-  
+
   .badge-info {
-    @apply bg-blue-500/20 text-blue-400 border border-blue-500/30;
+    @apply bg-riley-signal/15 text-riley-signal border border-riley-signal/25;
   }
-  
-  /* Tooltips */
+
   .tooltip {
-    @apply absolute z-50 px-2 py-1 text-xs bg-discord-darkest text-gray-200 rounded shadow-lg;
+    @apply absolute z-50 px-2 py-1 text-xs bg-riley-ink text-riley-mist rounded-md border border-white/[0.08];
   }
 }
 
-/* Animations */
-@keyframes slideInFromLeft {
-  from {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideInFromRight {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Loading animations */
-.loading-dots {
-  display: inline-block;
-}
-
-.loading-dots::after {
-  content: '';
-  animation: dots 1.5s steps(4) infinite;
-}
-
-@keyframes dots {
-  0%, 20% {
-    content: '.';
-  }
-  40% {
-    content: '..';
-  }
-  60% {
-    content: '...';
-  }
-  80%, 100% {
-    content: '';
-  }
-}
-
-/* Glow effects */
-.glow-purple {
-  box-shadow: 0 0 20px rgba(88, 101, 242, 0.5);
-}
-
-.glow-green {
-  box-shadow: 0 0 20px rgba(59, 165, 93, 0.5);
-}
-
-/* Custom scrollbar for specific containers */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #40444b #2f3136;
+  scrollbar-color: #1a2129 transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -191,15 +135,18 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #2f3136;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #40444b;
+  background: #1a2129;
   border-radius: 3px;
 }
 
-/* Transitions */
 .transition-smooth {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.font-display {
+  font-family: Sora, system-ui, sans-serif;
 }
