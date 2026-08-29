@@ -1,0 +1,77 @@
+{
+  "tools": {
+    "list_teams": {
+      "ok": true,
+      "count": 6
+    },
+    "list_projects": {
+      "ok": true,
+      "count": 5
+    },
+    "list_employees": {
+      "ok": true,
+      "count": 1200
+    },
+    "get_utilization_report": {
+      "ok": true
+    },
+    "get_skills_gap": {
+      "ok": true
+    },
+    "analyze_team": {
+      "ok": true,
+      "status": "Optimal"
+    },
+    "simulate_move": {
+      "ok": true,
+      "keys": [
+        "scenario",
+        "before",
+        "after",
+        "recommendation"
+      ]
+    },
+    "suggest_allocations": {
+      "ok": true,
+      "moves": 3
+    }
+  },
+  "models": {
+    "deepseek-r1:14b": {
+      "json_parse": true,
+      "tool_list_teams": true,
+      "tool_chain": true,
+      "final_answer": true
+    },
+    "mistral:latest": {
+      "json_parse": true,
+      "tool_list_teams": true,
+      "tool_chain": true,
+      "final_answer": true
+    },
+    "llama3:instruct": {
+      "json_parse": true,
+      "tool_list_teams": true,
+      "tool_chain": true,
+      "final_answer": true
+    },
+    "deepseek-r1:7b": {
+      "json_parse": true,
+      "tool_list_teams": true,
+      "tool_chain": true,
+      "final_answer": true
+    },
+    "gemma:latest": {
+      "json_parse": true,
+      "tool_list_teams": true,
+      "tool_chain": true,
+      "final_answer": true
+    },
+    "gemma3n:latest": {
+      "json_parse": true,
+      "tool_list_teams": true,
+      "tool_chain": true,
+      "final_answer": true
+    }
+  }
+}

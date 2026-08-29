@@ -1,0 +1,7 @@
+employee_id,employee_name,role,skill_tags,capacity_hours_per_week,level,manager
+E01,Jay Patel,Product Manager,"pm,web,agile",40,Senior,PM Director
+E02,Maria Lopez,Designer,"ui,ux,figma",40,Mid,Design Lead
+E03,Sam Reed,Engineer,"react,web,api",40,Senior,Eng Manager
+E04,Lena Zhou,Engineer,"ios,swift",40,Mid,Eng Manager
+E05,Omar Singh,Data Scientist,"python,ml,forecast",40,Mid,Data Lead
+E06,Alex Kim,Engineer,"react,web,api",40,Junior,Eng Manager

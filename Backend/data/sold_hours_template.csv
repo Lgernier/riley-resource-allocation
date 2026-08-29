@@ -1,0 +1,7 @@
+project_id,project_name,client,week_start,role_required,skill_tags,hours_sold
+P1001,Site Redesign,Acme,2025-11-03,Product Manager,"pm,web,agile",40
+P1001,Site Redesign,Acme,2025-11-03,Designer,"ui,ux,figma",30
+P1001,Site Redesign,Acme,2025-11-03,Engineer,"react,web,api",60
+P2002,App Growth,RetailCo,2025-11-03,Product Manager,"pm,app,growth",20
+P2002,App Growth,RetailCo,2025-11-03,Engineer,"ios,swift",40
+P3003,Brand AI Pilot,FinBank,2025-11-03,Data Scientist,"python,ml,forecast",40

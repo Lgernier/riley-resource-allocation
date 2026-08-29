@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: riley-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: AI_PROVIDER
+        value: demo
+      - key: SEED_ON_STARTUP
+        value: "true"
+      - key: DATABASE_PATH
+        value: data/riley.db
+      - key: AI_MONTHLY_CALL_LIMIT
+        value: "500"
+      - key: AI_MONTHLY_CALL_LIMIT_PER_IP
+        value: "50"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.11.9"

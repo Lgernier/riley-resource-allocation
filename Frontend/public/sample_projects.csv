@@ -1,0 +1,19 @@
+project_id,project_name,client,role_required,skill_tags,hours_sold
+P001,Q4 Marketing Campaign,Acme Corp,SEO Specialist,"SEO,Google Analytics,Content Strategy",80
+P001,Q4 Marketing Campaign,Acme Corp,SEM Manager,"Google Ads,PPC,Analytics",60
+P001,Q4 Marketing Campaign,Acme Corp,Social Media Manager,"Facebook Ads,Instagram,Content Creation",40
+P001,Q4 Marketing Campaign,Acme Corp,Content Writer,"Content Strategy,SEO Writing,Blog Writing",30
+P002,Website Redesign,Beta Inc,UI/UX Designer,"Figma,Prototyping,User Research",100
+P002,Website Redesign,Beta Inc,Frontend Developer,"React,JavaScript,CSS,Responsive Design",120
+P002,Website Redesign,Beta Inc,Backend Developer,"Node.js,REST API,Database Design",80
+P002,Website Redesign,Beta Inc,QA Engineer,"Test Automation,Manual Testing,Cross-browser Testing",40
+P003,Data Analytics Platform,Gamma Tech,Data Scientist,"Python,Machine Learning,TensorFlow",150
+P003,Data Analytics Platform,Gamma Tech,Data Analyst,"SQL,Tableau,Data Visualization",80
+P003,Data Analytics Platform,Gamma Tech,Backend Developer,"Python,Django,PostgreSQL",100
+P003,Data Analytics Platform,Gamma Tech,DevOps Engineer,"AWS,Docker,CI/CD",60
+P004,Mobile App Development,Delta Mobile,Full Stack Developer,"React Native,Node.js,MongoDB",160
+P004,Mobile App Development,Delta Mobile,UI/UX Designer,"Mobile Design,Figma,Prototyping",80
+P004,Mobile App Development,Delta Mobile,QA Engineer,"Mobile Testing,Automation,Performance Testing",60
+P005,SEO Optimization Project,Echo Media,SEO Specialist,"Technical SEO,Content Optimization,Link Building",100
+P005,SEO Optimization Project,Echo Media,Content Writer,"SEO Writing,Blog Content,Keyword Research",60
+P005,SEO Optimization Project,Echo Media,Marketing Analyst,"Google Analytics,Search Console,Reporting",40
