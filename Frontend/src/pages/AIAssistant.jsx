@@ -256,24 +256,24 @@ const AIAssistant = () => {
                 Smart Allocation Engine
               </h1>
               <p className="text-gray-400 text-sm mt-1">
-                Ollama-powered reasoning with tool-calling loops
+                Claude-powered reasoning with tool-calling loops (rate-limited)
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <div
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm border ${
-                  (aiProvider || 'demo') === 'demo' || aiStatus?.connected || ollamaConnected
+                  (aiProvider || 'anthropic') === 'demo' || aiStatus?.connected || ollamaConnected || aiStatus?.has_server_key
                     ? 'border-green-500/40 text-green-400 bg-green-500/10'
                     : 'border-yellow-500/40 text-yellow-400 bg-yellow-500/10'
                 }`}
               >
-                {(aiProvider || 'demo') === 'demo' || aiStatus?.connected || ollamaConnected ? (
+                {(aiProvider || 'anthropic') === 'demo' || aiStatus?.connected || ollamaConnected || aiStatus?.has_server_key ? (
                   <FiWifi className="w-4 h-4" />
                 ) : (
                   <FiWifiOff className="w-4 h-4" />
                 )}
-                {(aiProvider || aiStatus?.provider || 'demo').toUpperCase()}
+                {(aiProvider || aiStatus?.provider || 'anthropic').toUpperCase()}
                 {aiModel ? ` · ${aiModel}` : ''}
               </div>
 

@@ -11,14 +11,18 @@ services:
       - key: PYTHON_VERSION
         value: "3.11.9"
       - key: AI_PROVIDER
-        value: demo
+        value: anthropic
       - key: SEED_ON_STARTUP
         value: "true"
       - key: DATABASE_PATH
         value: data/riley.db
+      - key: AI_RATE_LIMIT_PER_MINUTE
+        value: "8"
       - key: AI_MONTHLY_CALL_LIMIT
-        value: "500"
+        value: "400"
       - key: AI_MONTHLY_CALL_LIMIT_PER_IP
-        value: "50"
+        value: "25"
+      - key: AI_MAX_MESSAGE_CHARS
+        value: "4000"
       - key: CORS_ORIGINS
         value: "*"

@@ -42,12 +42,12 @@ const Integrations = () => {
   }, []);
 
   const ollamaConnected = aiStatus?.ollama_connected;
-  const provider = aiProvider || aiStatus?.provider || 'demo';
+  const provider = aiProvider || aiStatus?.provider || 'anthropic';
   const providers = aiStatus?.providers || [
-    { id: 'demo', label: 'Demo (rule-based)', needs_key: false },
+    { id: 'anthropic', label: 'Claude (hosted)', needs_key: false },
+    { id: 'demo', label: 'Rule-based (no LLM)', needs_key: false },
     { id: 'openai', label: 'OpenAI (BYOK)', needs_key: true },
     { id: 'groq', label: 'Groq (BYOK)', needs_key: true },
-    { id: 'anthropic', label: 'Claude / Anthropic (BYOK)', needs_key: true },
     { id: 'ollama', label: 'Ollama (local)', needs_key: false },
   ];
 
@@ -181,7 +181,7 @@ const Integrations = () => {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white mb-2">Integrations</h1>
         <p className="text-gray-400">
-          Portfolio demo — use free Demo mode, or bring your own OpenAI/Groq key
+          Default AI is Claude (hosted). Rule-based mode remains available as a free fallback. Optional BYOK for OpenAI/Groq.
         </p>
       </div>
 
@@ -198,14 +198,16 @@ const Integrations = () => {
           <div className="flex-1">
             <h2 className="text-lg font-semibold text-white flex items-center gap-2">
               AI Provider
-              {provider === 'demo' ? (
+              {provider === 'anthropic' && aiStatus?.has_server_key ? (
+                <span className="text-xs bg-teal-500/20 text-teal-300 px-2 py-0.5 rounded">Hosted</span>
+              ) : provider === 'demo' ? (
                 <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded">Free</span>
               ) : (
                 <span className="text-xs bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">BYOK</span>
               )}
             </h2>
             <p className="text-sm text-gray-400 mt-1">
-              Demo uses rule-based optimization (no key). OpenAI/Groq use your key for LLM reasoning — stored only in this browser session.
+              Claude is the default for Smart Allocations (rate-limited). Switch to Rule-based anytime, or paste your own OpenAI/Groq key (session only).
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">

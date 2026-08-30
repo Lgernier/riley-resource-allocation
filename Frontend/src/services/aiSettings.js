@@ -1,17 +1,19 @@
 /**
  * Browser-only AI settings for portfolio BYOK.
  * Keys never leave the browser except as X-API-Key on API calls.
+ * Provider/model defaults come from the server when unset (Claude hosted).
  */
-const PROVIDER_KEY = 'riley_ai_provider';
-const MODEL_KEY = 'riley_ai_model';
+const PROVIDER_KEY = 'riley_ai_provider_v2';
+const MODEL_KEY = 'riley_ai_model_v2';
 const API_KEY_KEY = 'riley_api_key';
 
 export function getAiProvider() {
-  return sessionStorage.getItem(PROVIDER_KEY) || 'demo';
+  return sessionStorage.getItem(PROVIDER_KEY) || '';
 }
 
 export function setAiProvider(provider) {
-  sessionStorage.setItem(PROVIDER_KEY, provider || 'demo');
+  if (provider) sessionStorage.setItem(PROVIDER_KEY, provider);
+  else sessionStorage.removeItem(PROVIDER_KEY);
 }
 
 export function getAiModel() {

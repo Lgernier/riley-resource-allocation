@@ -39,8 +39,8 @@ class Settings(BaseSettings):
     seed_employees_csv: str = os.getenv("SEED_EMPLOYEES_CSV", "data/seed_employees.csv")
     seed_projects_csv: str = os.getenv("SEED_PROJECTS_CSV", "data/seed_projects.csv")
 
-    # AI provider: demo | ollama | openai | groq | anthropic
-    ai_provider: str = os.getenv("AI_PROVIDER", "demo")
+    # AI provider: anthropic | demo | ollama | openai | groq
+    ai_provider: str = os.getenv("AI_PROVIDER", "anthropic")
     ollama_url: str = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3:instruct")
     ollama_timeout: int = int(os.getenv("OLLAMA_TIMEOUT", "120"))
@@ -57,11 +57,13 @@ class Settings(BaseSettings):
     anthropic_workspace_id: Optional[str] = os.getenv("ANTHROPIC_WORKSPACE_ID")
 
     # Rate limit for AI endpoints (per IP / minute) — protects free-tier owners
-    ai_rate_limit_per_minute: int = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "20"))
+    ai_rate_limit_per_minute: int = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "8"))
     # Global monthly AI call budget (demo + LLM). 0 = unlimited.
-    ai_monthly_call_limit: int = int(os.getenv("AI_MONTHLY_CALL_LIMIT", "500"))
+    ai_monthly_call_limit: int = int(os.getenv("AI_MONTHLY_CALL_LIMIT", "400"))
     # Optional per-visitor monthly cap (by IP). 0 = no per-IP monthly cap.
-    ai_monthly_call_limit_per_ip: int = int(os.getenv("AI_MONTHLY_CALL_LIMIT_PER_IP", "50"))
+    ai_monthly_call_limit_per_ip: int = int(os.getenv("AI_MONTHLY_CALL_LIMIT_PER_IP", "25"))
+    # Max user message length for chat/allocate (abuse guardrail)
+    ai_max_message_chars: int = int(os.getenv("AI_MAX_MESSAGE_CHARS", "4000"))
 
     # Resource Allocation Settings
     target_utilization: float = 0.85

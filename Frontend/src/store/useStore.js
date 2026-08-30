@@ -32,7 +32,7 @@ const useStore = create(
     aiStatus: null,
     aiModels: [],
     aiModel: null,
-    aiProvider: 'demo',
+    aiProvider: null,
     aiThinking: false,
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
@@ -264,7 +264,7 @@ const useStore = create(
           aiStatus: data,
           aiModels: data.models || [],
           aiModel: data.current_model,
-          aiProvider: data.provider || 'demo',
+          aiProvider: data.provider || 'anthropic',
         });
         return data;
       } catch (error) {

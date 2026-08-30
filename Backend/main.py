@@ -193,7 +193,20 @@ def _record_ai_call(request: Request) -> Dict[str, Any]:
     return ai_usage_snapshot(ip)
 
 def _resolve_provider(requested: Optional[str] = None) -> str:
-    return (requested or ai_settings.get("provider") or settings.ai_provider or "demo").lower()
+    return (requested or ai_settings.get("provider") or settings.ai_provider or "anthropic").lower()
+
+
+def _enforce_ai_message_guardrails(text: Optional[str]) -> str:
+    content = (text or "").strip()
+    if not content:
+        raise HTTPException(status_code=400, detail="Message is required.")
+    max_chars = settings.ai_max_message_chars
+    if max_chars > 0 and len(content) > max_chars:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Message too long (max {max_chars} characters).",
+        )
+    return content
 
 def _seed_from_csv_if_empty() -> None:
     if employees_db or projects_db:
@@ -1143,10 +1156,10 @@ async def ai_status(
     return {
         "provider": provider,
         "providers": [
-            {"id": "demo", "label": "Demo (rule-based)", "needs_key": False},
+            {"id": "anthropic", "label": "Claude (hosted)", "needs_key": False},
+            {"id": "demo", "label": "Rule-based (no LLM)", "needs_key": False},
             {"id": "openai", "label": "OpenAI (BYOK)", "needs_key": True},
             {"id": "groq", "label": "Groq (BYOK)", "needs_key": True},
-            {"id": "anthropic", "label": "Claude / Anthropic (BYOK)", "needs_key": True},
             {"id": "ollama", "label": "Ollama (local)", "needs_key": False},
         ],
         "connected": status.get("connected", False),
@@ -1203,6 +1216,7 @@ async def ai_chat(
     x_ai_model: Optional[str] = Header(None, alias="X-AI-Model"),
 ):
     _check_ai_rate_limit(request)
+    message = _enforce_ai_message_guardrails(body.message)
     usage = _record_ai_call(request)
     provider = _resolve_provider(body.provider or x_ai_provider)
     model = _resolve_ai_model(body.model or x_ai_model, provider=provider)
@@ -1212,15 +1226,15 @@ async def ai_chat(
         context["project_id"] = body.project_id
 
     if provider == "demo":
-        fallback = _fallback_ai_response(body.message, body.mode, body.project_id)
+        fallback = _fallback_ai_response(message, body.mode, body.project_id)
         return {**fallback, "provider": "demo", "model": "rule-based", "ollama_connected": False, "ai_usage": usage}
 
     if provider == "ollama" and not check_ollama_connection():
-        fallback = _fallback_ai_response(body.message, body.mode, body.project_id)
+        fallback = _fallback_ai_response(message, body.mode, body.project_id)
         return {**fallback, "provider": provider, "model": model, "ollama_connected": False, "ai_usage": usage}
 
     if provider in ("openai", "groq", "anthropic") and not (api_key or server_api_key(provider)):
-        fallback = _fallback_ai_response(body.message, body.mode, body.project_id)
+        fallback = _fallback_ai_response(message, body.mode, body.project_id)
         return {
             **fallback,
             "provider": provider,
@@ -1236,7 +1250,7 @@ async def ai_chat(
         }
 
     result = run_agent_loop(
-        body.message,
+        message,
         model,
         _get_ai_tool_registry(),
         mode=body.mode or "suggest",
@@ -1266,18 +1280,21 @@ async def ai_smart_allocate(
 ):
     """Dedicated smart allocation with full thinking trace."""
     _check_ai_rate_limit(request)
-    usage = _record_ai_call(request)
     provider = _resolve_provider(body.provider or x_ai_provider)
     model = _resolve_ai_model(body.model or x_ai_model, provider=provider)
     api_key = body.api_key or x_api_key
     project_id = body.project_id
     if not project_id and projects_db:
         project_id = next(iter(projects_db.keys()))
-    prompt = body.message or (
-        f"Generate optimal staffing allocations for project {project_id}. "
-        "Analyze utilization, skills gaps, and pool availability. "
-        "Recommend 3-7 concrete hour-level moves."
-    )
+    if body.message and body.message.strip():
+        prompt = _enforce_ai_message_guardrails(body.message)
+    else:
+        prompt = (
+            f"Generate optimal staffing allocations for project {project_id}. "
+            "Analyze utilization, skills gaps, and pool availability. "
+            "Recommend 3-7 concrete hour-level moves."
+        )
+    usage = _record_ai_call(request)
     rule = suggest_project_allocations(project_id) if project_id and project_id in projects_db else None
 
     if provider == "demo" or (provider == "ollama" and not check_ollama_connection()):
