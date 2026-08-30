@@ -23,6 +23,8 @@ services:
         value: "400"
       - key: AI_MONTHLY_CALL_LIMIT_PER_IP
         value: "25"
+      - key: AI_MONTHLY_CALL_LIMIT_PER_SESSION
+        value: "10"
       - key: AI_MAX_MESSAGE_CHARS
         value: "4000"
       - key: CORS_ORIGINS

@@ -43,7 +43,12 @@ app.add_middleware(
     allow_origins=settings.cors_origin_list(),
     allow_credentials=settings.cors_allow_credentials,
     allow_methods=settings.cors_allow_methods,
-    allow_headers=settings.cors_allow_headers + ["X-API-Key", "X-AI-Provider", "X-AI-Model"],
+    allow_headers=settings.cors_allow_headers + [
+        "X-API-Key",
+        "X-AI-Provider",
+        "X-AI-Model",
+        "X-Riley-Session",
+    ],
 )
 
 # Load persisted state (or empty defaults)
@@ -121,6 +126,12 @@ class TeamAnalysis(BaseModel):
     utilization: float
     gap: float
     recommendations: List[str]
+    ai_powered: Optional[bool] = False
+    answer: Optional[str] = None
+    steps: Optional[List[Dict[str, Any]]] = None
+    provider: Optional[str] = None
+    model: Optional[str] = None
+    ai_usage: Optional[Dict[str, Any]] = None
 
 class TaskEstimateRequest(BaseModel):
     task_name: Optional[str] = None
@@ -151,46 +162,120 @@ def persist() -> None:
     """Flush current state to SQLite."""
     save_state(employees_db, projects_db, tasks_db, clients_db, allocations_db, teams_db)
 
-def _check_ai_rate_limit(request: Request) -> None:
-    ip = (request.client.host if request.client else "unknown")
+SITE_LIMIT_MESSAGE = (
+    "Full features are available next month, or upload your own API key in Integrations "
+    "to keep testing the demo."
+)
+SESSION_LIMIT_MESSAGE = (
+    "This browser session has used its demo AI allowance. "
+    + SITE_LIMIT_MESSAGE
+)
+IP_LIMIT_MESSAGE = (
+    "Your monthly demo AI allowance is used up. "
+    + SITE_LIMIT_MESSAGE
+)
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _session_id(request: Request) -> Optional[str]:
+    raw = (request.headers.get("X-Riley-Session") or "").strip()
+    if not raw:
+        return None
+    # Keep scope keys short/safe
+    return "".join(ch for ch in raw[:64] if ch.isalnum() or ch in "-_")
+
+
+def _using_byok(api_key: Optional[str]) -> bool:
+    """Visitor-supplied key bypasses hosted monthly budgets."""
+    if not api_key:
+        return False
+    server_keys = {
+        settings.anthropic_api_key,
+        settings.openai_api_key,
+        settings.groq_api_key,
+    }
+    server_keys.discard(None)
+    server_keys.discard("")
+    return api_key not in server_keys
+
+
+def _check_ai_rate_limit(request: Request, api_key: Optional[str] = None) -> None:
+    ip = _client_ip(request)
     now = time.time()
     window = 60.0
     bucket = _ai_rate_buckets[ip]
     _ai_rate_buckets[ip] = [t for t in bucket if now - t < window]
     if len(_ai_rate_buckets[ip]) >= settings.ai_rate_limit_per_minute:
-        raise HTTPException(status_code=429, detail="AI rate limit exceeded. Try again in a minute.")
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "code": "RATE_LIMIT",
+                "message": "AI rate limit exceeded. Try again in a minute.",
+            },
+        )
     _ai_rate_buckets[ip].append(now)
 
-    # Monthly budgets (global site + optional per-IP)
+    # BYOK visitors pay for their own tokens — skip hosted monthly budgets
+    if _using_byok(api_key):
+        return
+
     period = current_month_period()
+    session_id = _session_id(request)
+
     global_limit = settings.ai_monthly_call_limit
     if global_limit > 0:
         used = get_ai_usage(period, "global")
         if used >= global_limit:
             raise HTTPException(
                 status_code=429,
-                detail=(
-                    f"Monthly AI call limit reached ({global_limit} calls for {period}). "
-                    "Demo/LLM features pause until next month."
-                ),
+                detail={
+                    "code": "SITE_MONTHLY_LIMIT",
+                    "message": SITE_LIMIT_MESSAGE,
+                    "period": period,
+                    "limit": global_limit,
+                },
             )
+
     ip_limit = settings.ai_monthly_call_limit_per_ip
     if ip_limit > 0:
         ip_used = get_ai_usage(period, f"ip:{ip}")
         if ip_used >= ip_limit:
             raise HTTPException(
                 status_code=429,
-                detail=(
-                    f"Your monthly AI call limit reached ({ip_limit} calls for {period}). "
-                    "Try again next month or use rule-based Optimize without AI."
-                ),
+                detail={
+                    "code": "IP_MONTHLY_LIMIT",
+                    "message": IP_LIMIT_MESSAGE,
+                    "period": period,
+                    "limit": ip_limit,
+                },
             )
 
+    session_limit = settings.ai_monthly_call_limit_per_session
+    if session_id and session_limit > 0:
+        session_used = get_ai_usage(period, f"session:{session_id}")
+        if session_used >= session_limit:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "code": "SESSION_LIMIT",
+                    "message": SESSION_LIMIT_MESSAGE,
+                    "period": period,
+                    "limit": session_limit,
+                },
+            )
+
+
 def _record_ai_call(request: Request) -> Dict[str, Any]:
-    ip = (request.client.host if request.client else "unknown")
+    ip = _client_ip(request)
+    session_id = _session_id(request)
     increment_ai_usage("global")
     increment_ai_usage(f"ip:{ip}")
-    return ai_usage_snapshot(ip)
+    if session_id:
+        increment_ai_usage(f"session:{session_id}")
+    return ai_usage_snapshot(ip, session_id)
 
 def _resolve_provider(requested: Optional[str] = None) -> str:
     return (requested or ai_settings.get("provider") or settings.ai_provider or "anthropic").lower()
@@ -509,7 +594,8 @@ def _make_chat_fn(provider: str, api_key: Optional[str]):
 @app.get("/health")
 async def health_check(request: Request):
     provider = _resolve_provider()
-    ip = request.client.host if request.client else None
+    ip = _client_ip(request)
+    session_id = _session_id(request)
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
@@ -519,7 +605,7 @@ async def health_check(request: Request):
         "employees": len(employees_db),
         "projects": len(projects_db),
         "portfolio_mode": True,
-        "ai_usage": ai_usage_snapshot(ip),
+        "ai_usage": ai_usage_snapshot(ip, session_id),
     }
 
 # Employee endpoints with team support
@@ -732,56 +818,97 @@ async def get_team(team_name: str):
     }
 
 @app.post("/teams/{team_name}/analyze")
-async def analyze_team(team_name: str):
-    """AI-powered team analysis"""
+async def analyze_team(
+    team_name: str,
+    request: Request,
+    use_ai: bool = Query(True),
+    x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
+    x_ai_provider: Optional[str] = Header(None, alias="X-AI-Provider"),
+    x_ai_model: Optional[str] = Header(None, alias="X-AI-Model"),
+):
+    """LLM-backed team analysis (falls back to rule-based when demo/offline/limit)."""
     if team_name not in teams_db:
         raise HTTPException(status_code=404, detail="Team not found")
-    
-    team_members = [
-        emp for emp in employees_db.values()
-        if emp.get("team") == team_name or 
-           emp.get("current_team") == team_name or
-           emp.get("team_name") == team_name
-    ]
-    
-    total_capacity = sum(emp.get("capacity_hours", 40) for emp in team_members)
-    total_allocated = sum(emp.get("allocated_hours", 0) for emp in team_members)
-    utilization = total_allocated / total_capacity if total_capacity > 0 else 0
-    
-    # Determine status
-    if utilization > 1.0:
-        status = "Overstaffed"
-    elif utilization > 0.85:
-        status = "At Capacity"
-    elif utilization > 0.6:
-        status = "Optimal"
-    elif utilization > 0.3:
-        status = "Underutilized"
-    else:
-        status = "Understaffed"
-    
-    gap = total_capacity - total_allocated
-    
-    # Generate recommendations
-    recommendations = []
-    if utilization > 1.0:
-        recommendations.append(f"Team is over capacity by {int(abs(gap))} hours")
-        recommendations.append("Consider hiring additional team members")
-        recommendations.append("Redistribute work to other teams with capacity")
-    elif utilization > 0.85:
-        recommendations.append("Team is nearing full capacity")
-        recommendations.append("Monitor workload closely")
-    elif utilization < 0.5:
-        recommendations.append(f"Team has {int(gap)} hours of available capacity")
-        recommendations.append("Can take on additional projects")
-        recommendations.append("Consider cross-training opportunities")
-    
+
+    base = _analyze_team_dict(team_name)
+    provider = _resolve_provider(x_ai_provider)
+    model = _resolve_ai_model(x_ai_model, provider=provider)
+    api_key = x_api_key
+    gap = float(base.get("gap_hours", base.get("gap", 0)) or 0)
+
+    if not use_ai or provider == "demo":
+        return TeamAnalysis(
+            team_name=base["team_name"],
+            status=base["status"],
+            utilization=base["utilization"],
+            gap=gap,
+            recommendations=base["recommendations"],
+            ai_powered=False,
+            provider=provider,
+            model="rule-based",
+        )
+
+    _check_ai_rate_limit(request, api_key=api_key)
+    usage = _record_ai_call(request)
+
+    if provider == "ollama" and not check_ollama_connection():
+        return TeamAnalysis(
+            team_name=base["team_name"],
+            status=base["status"],
+            utilization=base["utilization"],
+            gap=gap,
+            recommendations=base["recommendations"],
+            ai_powered=False,
+            provider=provider,
+            model=model,
+            ai_usage=usage,
+        )
+
+    if provider in ("openai", "groq", "anthropic") and not (api_key or server_api_key(provider)):
+        return TeamAnalysis(
+            team_name=base["team_name"],
+            status=base["status"],
+            utilization=base["utilization"],
+            gap=gap,
+            recommendations=base["recommendations"]
+            + ["Add an API key in Integrations for LLM analysis."],
+            ai_powered=False,
+            provider=provider,
+            model=model,
+            ai_usage=usage,
+        )
+
+    prompt = (
+        f"Analyze team '{team_name}' capacity and staffing. "
+        "Use analyze_team and list_employees tools. "
+        "Return concrete recommendations for reallocations or hiring."
+    )
+    result = run_agent_loop(
+        prompt,
+        model,
+        _get_ai_tool_registry(),
+        mode="suggest",
+        context={"team": team_name},
+        chat_fn=_make_chat_fn(provider, api_key),
+        provider=provider,
+    )
+    answer = (result.get("answer") or "").strip()
+    recommendations = list(base["recommendations"])
+    if answer:
+        recommendations = [answer] + recommendations[:2]
+
     return TeamAnalysis(
-        team_name=team_name,
-        status=status,
-        utilization=utilization,
+        team_name=base["team_name"],
+        status=base["status"],
+        utilization=base["utilization"],
         gap=gap,
-        recommendations=recommendations
+        recommendations=recommendations,
+        ai_powered=True,
+        answer=answer,
+        steps=result.get("steps") or [],
+        provider=provider,
+        model=result.get("model") or model,
+        ai_usage=usage,
     )
 
 # Allocation endpoints
@@ -1104,39 +1231,55 @@ async def get_skills_gap_report():
 @app.post("/allocate/suggest/{project_id}")
 async def suggest_allocations(
     project_id: str,
-    use_ai: bool = Query(False),
+    request: Request,
+    use_ai: bool = Query(True),
     x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
     x_ai_provider: Optional[str] = Header(None, alias="X-AI-Provider"),
+    x_ai_model: Optional[str] = Header(None, alias="X-AI-Model"),
 ):
     provider = _resolve_provider(x_ai_provider)
-    if use_ai and provider != "demo":
-        model = _resolve_ai_model(provider=provider)
-        prompt = (
-            f"Generate optimal resource allocation moves for project_id={project_id}. "
-            "Use suggest_allocations and list_employees tools. Provide specific moves with hours and reasoning."
+    rule = suggest_project_allocations(project_id)
+    if not use_ai or provider == "demo":
+        return {**rule, "ai_powered": False, "provider": provider, "model": "rule-based"}
+
+    _check_ai_rate_limit(request, api_key=x_api_key)
+    usage = _record_ai_call(request)
+    model = _resolve_ai_model(x_ai_model, provider=provider)
+    prompt = (
+        f"Generate optimal resource allocation moves for project_id={project_id}. "
+        "Use suggest_allocations and list_employees tools. Provide specific moves with hours and reasoning."
+    )
+    try:
+        result = run_agent_loop(
+            prompt,
+            model,
+            _get_ai_tool_registry(),
+            mode="suggest",
+            context={"project_id": project_id},
+            chat_fn=_make_chat_fn(provider, x_api_key),
+            provider=provider,
         )
-        try:
-            result = run_agent_loop(
-                prompt,
-                model,
-                _get_ai_tool_registry(),
-                mode="suggest",
-                context={"project_id": project_id},
-                chat_fn=_make_chat_fn(provider, x_api_key),
-                provider=provider,
-            )
-            return {
-                "project_id": project_id,
-                "ai_powered": True,
-                "provider": provider,
-                "model": result.get("model"),
-                "answer": result.get("answer"),
-                "steps": result.get("steps", []),
-                "rule_based": suggest_project_allocations(project_id),
-            }
-        except Exception:
-            pass
-    return suggest_project_allocations(project_id)
+        return {
+            "project_id": project_id,
+            "ai_powered": True,
+            "provider": provider,
+            "model": result.get("model"),
+            "answer": result.get("answer"),
+            "steps": result.get("steps", []),
+            "suggested_moves": rule.get("suggested_moves", []),
+            "summary": rule.get("summary", {}),
+            "rule_based": rule,
+            "ai_usage": usage,
+        }
+    except Exception as exc:
+        return {
+            **rule,
+            "ai_powered": False,
+            "provider": provider,
+            "model": model,
+            "error": str(exc)[:300],
+            "ai_usage": usage,
+        }
 
 # ---- AI endpoints (demo / ollama / openai / groq / anthropic BYOK) ----
 
@@ -1152,7 +1295,8 @@ async def ai_status(
     if provider == "ollama":
         models = list_available_models()
     current = _resolve_ai_model(provider=provider)
-    ip = request.client.host if request.client else None
+    ip = _client_ip(request)
+    session_id = _session_id(request)
     return {
         "provider": provider,
         "providers": [
@@ -1170,7 +1314,8 @@ async def ai_status(
         "current_model_available": True,
         "models": models,
         "ollama_base_url": settings.ollama_url.rsplit("/api/", 1)[0],
-        "ai_usage": ai_usage_snapshot(ip),
+        "ai_usage": ai_usage_snapshot(ip, session_id),
+        "limit_help": SITE_LIMIT_MESSAGE,
     }
 
 @app.get("/ai/models")
@@ -1215,7 +1360,7 @@ async def ai_chat(
     x_ai_provider: Optional[str] = Header(None, alias="X-AI-Provider"),
     x_ai_model: Optional[str] = Header(None, alias="X-AI-Model"),
 ):
-    _check_ai_rate_limit(request)
+    _check_ai_rate_limit(request, api_key=body.api_key or x_api_key)
     message = _enforce_ai_message_guardrails(body.message)
     usage = _record_ai_call(request)
     provider = _resolve_provider(body.provider or x_ai_provider)
@@ -1279,7 +1424,7 @@ async def ai_smart_allocate(
     x_ai_model: Optional[str] = Header(None, alias="X-AI-Model"),
 ):
     """Dedicated smart allocation with full thinking trace."""
-    _check_ai_rate_limit(request)
+    _check_ai_rate_limit(request, api_key=body.api_key or x_api_key)
     provider = _resolve_provider(body.provider or x_ai_provider)
     model = _resolve_ai_model(body.model or x_ai_model, provider=provider)
     api_key = body.api_key or x_api_key

@@ -310,27 +310,36 @@ const Integrations = () => {
         )}
 
         {aiStatus?.ai_usage && (
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="bg-discord-darker rounded-lg p-3 border border-discord-light/40">
-              <p className="text-xs text-gray-500">Site monthly AI calls</p>
-              <p className="text-white font-semibold">
-                {aiStatus.ai_usage.global_used}
-                {aiStatus.ai_usage.global_limit > 0 ? ` / ${aiStatus.ai_usage.global_limit}` : ' (unlimited)'}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">{aiStatus.ai_usage.period}</p>
+          <div className="mt-4 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="bg-discord-darker rounded-lg p-3 border border-discord-light/40">
+                <p className="text-xs text-gray-500">Site monthly</p>
+                <p className="text-white font-semibold">
+                  {aiStatus.ai_usage.global_used}
+                  {aiStatus.ai_usage.global_limit > 0 ? ` / ${aiStatus.ai_usage.global_limit}` : ' (unlimited)'}
+                </p>
+              </div>
+              <div className="bg-discord-darker rounded-lg p-3 border border-discord-light/40">
+                <p className="text-xs text-gray-500">This browser session</p>
+                <p className="text-white font-semibold">
+                  {aiStatus.ai_usage.session_used ?? 0}
+                  {aiStatus.ai_usage.session_limit > 0
+                    ? ` / ${aiStatus.ai_usage.session_limit}`
+                    : ' (unlimited)'}
+                </p>
+              </div>
+              <div className="bg-discord-darker rounded-lg p-3 border border-discord-light/40">
+                <p className="text-xs text-gray-500">Your IP monthly</p>
+                <p className="text-white font-semibold">
+                  {aiStatus.ai_usage.ip_used}
+                  {aiStatus.ai_usage.ip_limit > 0 ? ` / ${aiStatus.ai_usage.ip_limit}` : ' (unlimited)'}
+                </p>
+              </div>
             </div>
-            <div className="bg-discord-darker rounded-lg p-3 border border-discord-light/40">
-              <p className="text-xs text-gray-500">Your monthly AI calls</p>
-              <p className="text-white font-semibold">
-                {aiStatus.ai_usage.ip_used}
-                {aiStatus.ai_usage.ip_limit > 0 ? ` / ${aiStatus.ai_usage.ip_limit}` : ' (unlimited)'}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">
-                {aiStatus.ai_usage.ip_remaining != null
-                  ? `${aiStatus.ai_usage.ip_remaining} remaining`
-                  : 'No per-visitor cap'}
-              </p>
-            </div>
+            <p className="text-xs text-gray-500">
+              {aiStatus.limit_help
+                || 'Full features are available next month, or upload your own API key in Integrations to keep testing the demo.'}
+            </p>
           </div>
         )}
 

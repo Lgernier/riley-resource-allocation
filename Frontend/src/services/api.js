@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAiHeaders } from './aiSettings';
+import { getAiHeaders, formatAiLimitError } from './aiSettings';
 
 const API_URL =
   import.meta.env.VITE_API_URL !== undefined && import.meta.env.VITE_API_URL !== ''
@@ -27,7 +27,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const message = formatAiLimitError(error);
     console.error('API Error:', error.response?.data || error.message);
+    error.userMessage = message;
     return Promise.reject(error);
   }
 );
@@ -55,8 +57,8 @@ const apiService = {
   updateEmployee: (id, data) => api.put(`/employees/${id}`, data),
   getAvailablePool: () => api.get('/employees/pool/available'),
 
-  suggestAllocations: (projectId, useAi = false) =>
-    api.post(`/allocate/suggest/${projectId}`, null, { params: useAi ? { use_ai: true } : {} }),
+  suggestAllocations: (projectId, useAi = true) =>
+    api.post(`/allocate/suggest/${projectId}`, null, { params: { use_ai: !!useAi } }),
   applyAllocation: (move) => api.post('/allocate/apply', move),
 
   getUtilizationReport: () => api.get('/reports/utilization'),

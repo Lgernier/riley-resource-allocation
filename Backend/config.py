@@ -58,10 +58,12 @@ class Settings(BaseSettings):
 
     # Rate limit for AI endpoints (per IP / minute) — protects free-tier owners
     ai_rate_limit_per_minute: int = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "8"))
-    # Global monthly AI call budget (demo + LLM). 0 = unlimited.
+    # Global monthly AI call budget (hosted key). 0 = unlimited.
     ai_monthly_call_limit: int = int(os.getenv("AI_MONTHLY_CALL_LIMIT", "400"))
     # Optional per-visitor monthly cap (by IP). 0 = no per-IP monthly cap.
     ai_monthly_call_limit_per_ip: int = int(os.getenv("AI_MONTHLY_CALL_LIMIT_PER_IP", "25"))
+    # Per browser-session monthly cap (X-Riley-Session). 0 = no session cap.
+    ai_monthly_call_limit_per_session: int = int(os.getenv("AI_MONTHLY_CALL_LIMIT_PER_SESSION", "10"))
     # Max user message length for chat/allocate (abuse guardrail)
     ai_max_message_chars: int = int(os.getenv("AI_MAX_MESSAGE_CHARS", "4000"))
 

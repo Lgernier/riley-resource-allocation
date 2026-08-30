@@ -81,7 +81,7 @@ const AIAssistant = () => {
       id: 1,
       type: 'assistant',
       content:
-        "Welcome to RILEY's Smart Allocation Engine!\n\nI'm powered by **Ollama** with a thinking + tool-calling loop. I read live data from your People DB, projects, and teams.\n\nTry:\n• Generate smart allocations\n• Simulate moving hours between teams\n• Forecast staffing gaps\n• Analyze team utilization\n\nSelect a model above — larger models reason better.",
+        "Welcome to RILEY's Smart Allocation Engine!\n\nI'm powered by **Claude** with a thinking + tool-calling loop. I read live data from your People DB, projects, and teams.\n\nDemo usage is rate-limited per browser session. If you hit the cap, full features return next month — or paste your own API key in Integrations.\n\nTry:\n• Generate smart allocations\n• Simulate moving hours between teams\n• Forecast staffing gaps\n• Analyze team utilization",
       timestamp: new Date(),
     },
   ]);
@@ -126,15 +126,50 @@ const AIAssistant = () => {
     { id: 'commit', label: 'Commit', icon: FiCheckCircle, description: 'Apply when confirmed' },
   ];
 
-  const handleQuickAction = (action) => {
+  const handleQuickAction = async (action) => {
     const prompts = {
       smart_allocate: 'Generate optimal resource allocations based on current project demands and team capacity. Use live data.',
       simulate: 'Simulate moving 10 hours from the most over-utilized team to the most under-utilized team. Show before/after utilization.',
       forecast: 'Forecast staffing gaps for the next quarter based on project pipeline and skills gap analysis.',
       analyze: 'Analyze current team utilization across all teams and identify over/under-allocated teams with recommendations.',
     };
-    setInput(prompts[action] || '');
-    inputRef.current?.focus();
+    const text = prompts[action] || '';
+    if (!text || aiThinking) return;
+
+    const userMessage = {
+      id: Date.now(),
+      type: 'user',
+      content: text,
+      timestamp: new Date(),
+    };
+    setMessages((prev) => [...prev, userMessage]);
+    try {
+      const { content, steps, meta } = await runAiRequest(text, {
+        forceAllocate: action === 'smart_allocate',
+      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          type: 'assistant',
+          content,
+          steps,
+          meta,
+          timestamp: new Date(),
+        },
+      ]);
+    } catch (error) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          type: 'assistant',
+          content: error.userMessage
+            || 'Request failed. If you hit the demo limit, open Integrations to upload your own API key.',
+          timestamp: new Date(),
+        },
+      ]);
+    }
   };
 
   const buildHistory = () =>
@@ -171,8 +206,8 @@ const AIAssistant = () => {
     }
 
     let content = result.answer || 'No response from AI.';
-    if (!result.ollama_connected) {
-      content = `⚠️ *Ollama offline — rule-based fallback*\n\n${content}`;
+    if (result.used_fallback && result.provider === 'demo') {
+      content = `⚠️ *Rule-based fallback*\n\n${content}`;
     } else if (result.model) {
       content = `*Model: ${result.model}*\n\n${content}`;
     }
@@ -180,7 +215,11 @@ const AIAssistant = () => {
     return {
       content,
       steps: result.steps || [],
-      meta: { model: result.model, ollama_connected: result.ollama_connected },
+      meta: {
+        model: result.model,
+        provider: result.provider,
+        ollama_connected: result.ollama_connected,
+      },
     };
   };
 
@@ -210,13 +249,14 @@ const AIAssistant = () => {
           timestamp: new Date(),
         },
       ]);
-    } catch {
+    } catch (error) {
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           type: 'assistant',
-          content: 'Request failed. Ensure the backend and Ollama are running.',
+          content: error.userMessage
+            || 'Request failed. If you hit the demo limit, open Integrations to upload your own API key.',
           timestamp: new Date(),
         },
       ]);
@@ -430,7 +470,7 @@ const AIAssistant = () => {
         </div>
         {(!aiModels?.length || (aiProvider === 'demo')) && (
           <p className="max-w-4xl mx-auto mt-2 text-xs text-gray-500">
-            Demo mode is free. For LLM reasoning, open Integrations and add an OpenAI or Groq API key (BYOK).
+            Rule-based mode is free. Claude is the default hosted demo (session-capped). Paste your own key in Integrations after the cap.
           </p>
         )}
       </div>

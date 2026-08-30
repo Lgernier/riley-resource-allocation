@@ -105,12 +105,17 @@ def increment_ai_usage(scope: str = "global", amount: int = 1) -> int:
         conn.close()
 
 
-def ai_usage_snapshot(ip: Optional[str] = None) -> Dict[str, Any]:
+def ai_usage_snapshot(
+    ip: Optional[str] = None,
+    session_id: Optional[str] = None,
+) -> Dict[str, Any]:
     period = current_month_period()
     global_used = get_ai_usage(period, "global")
     global_limit = settings.ai_monthly_call_limit
     ip_used = get_ai_usage(period, f"ip:{ip}") if ip else 0
     ip_limit = settings.ai_monthly_call_limit_per_ip
+    session_used = get_ai_usage(period, f"session:{session_id}") if session_id else 0
+    session_limit = settings.ai_monthly_call_limit_per_session
     return {
         "period": period,
         "global_used": global_used,
@@ -119,6 +124,9 @@ def ai_usage_snapshot(ip: Optional[str] = None) -> Dict[str, Any]:
         "ip_used": ip_used,
         "ip_limit": ip_limit,
         "ip_remaining": max(ip_limit - ip_used, 0) if ip_limit > 0 else None,
+        "session_used": session_used,
+        "session_limit": session_limit,
+        "session_remaining": max(session_limit - session_used, 0) if session_limit > 0 else None,
     }
 
 

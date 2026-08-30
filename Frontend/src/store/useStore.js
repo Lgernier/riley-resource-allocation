@@ -108,7 +108,7 @@ const useStore = create(
         const response = await api.analyzeTeam(teamName);
         return response.data;
       } catch (error) {
-        toast.error('Failed to analyze team');
+        toast.error(error.userMessage || 'Failed to analyze team');
         throw error;
       }
     },
@@ -246,12 +246,12 @@ const useStore = create(
       }
     },
 
-    suggestAllocations: async (projectId, useAi = false) => {
+    suggestAllocations: async (projectId, useAi = true) => {
       try {
         const response = await api.suggestAllocations(projectId, useAi);
         return response.data;
       } catch (error) {
-        toast.error('Failed to get allocation suggestions');
+        toast.error(error.userMessage || 'Failed to get allocation suggestions');
         throw error;
       }
     },
@@ -305,9 +305,16 @@ const useStore = create(
       try {
         set({ aiThinking: true });
         const response = await api.aiChat({ message, mode, project_id: projectId, history });
+        if (response.data?.ai_usage) {
+          set((state) => ({
+            aiStatus: state.aiStatus
+              ? { ...state.aiStatus, ai_usage: response.data.ai_usage }
+              : state.aiStatus,
+          }));
+        }
         return response.data;
       } catch (error) {
-        toast.error('AI request failed');
+        toast.error(error.userMessage || 'AI request failed');
         throw error;
       } finally {
         set({ aiThinking: false });
@@ -322,9 +329,16 @@ const useStore = create(
           mode,
           project_id: projectId,
         });
+        if (response.data?.ai_usage) {
+          set((state) => ({
+            aiStatus: state.aiStatus
+              ? { ...state.aiStatus, ai_usage: response.data.ai_usage }
+              : state.aiStatus,
+          }));
+        }
         return response.data;
       } catch (error) {
-        toast.error('Smart allocation failed');
+        toast.error(error.userMessage || 'Smart allocation failed');
         throw error;
       } finally {
         set({ aiThinking: false });
