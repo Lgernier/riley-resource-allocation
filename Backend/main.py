@@ -293,15 +293,11 @@ def _enforce_ai_message_guardrails(text: Optional[str]) -> str:
         )
     return content
 
-def _seed_from_csv_if_empty() -> None:
-    if employees_db or projects_db:
-        return
-    if not settings.seed_on_startup:
-        return
+def _seed_csv_paths() -> tuple:
+    """Resolve seed CSV paths (Backend/data with Frontend/public fallbacks)."""
     base = Path(__file__).resolve().parent
     emp_path = base / settings.seed_employees_csv
     proj_path = base / settings.seed_projects_csv
-    # Fallbacks for local/portfolio layouts
     if not emp_path.exists():
         alt = base.parent / "Frontend" / "public" / "sample_employees.csv"
         if alt.exists():
@@ -310,61 +306,90 @@ def _seed_from_csv_if_empty() -> None:
         alt = base.parent / "Frontend" / "public" / "sample_projects.csv"
         if alt.exists():
             proj_path = alt
+    return emp_path, proj_path
 
-    if emp_path.exists():
-        df = pd.read_csv(emp_path)
-        for _, row in df.iterrows():
-            emp_id = str(row.get("employee_id") or f"E{len(employees_db)+1:03d}")
-            team = row.get("team") or infer_team_from_role(str(row.get("role", "")))
-            skill_tags = str(row.get("skill_tags", "") or "")
-            skills = [{"name": s.strip(), "level": "Mid"} for s in skill_tags.replace(";", ",").split(",") if s.strip()]
-            employees_db[emp_id] = {
-                "id": emp_id,
-                "employee_id": emp_id,
-                "name": row.get("employee_name") or row.get("name"),
-                "employee_name": row.get("employee_name") or row.get("name"),
-                "role": row.get("role", "Specialist"),
-                "skills": skills,
-                "skill_tags": skill_tags,
-                "capacity_hours": int(row.get("capacity_hours_per_week", 40) or 40),
-                "capacity_hours_per_week": int(row.get("capacity_hours_per_week", 40) or 40),
-                "allocated_hours": int(row.get("allocated_hours", 0) or 0),
-                "team": team,
-                "current_team": team,
-                "team_name": team,
-                "email": row.get("email"),
-                "projects": [],
+
+def _load_seed_employees_from_csv(emp_path: Path) -> int:
+    if not emp_path.exists():
+        return 0
+    df = pd.read_csv(emp_path)
+    added = 0
+    for _, row in df.iterrows():
+        emp_id = str(row.get("employee_id") or f"E{len(employees_db)+1:03d}")
+        if emp_id in employees_db:
+            continue
+        team = row.get("team") or infer_team_from_role(str(row.get("role", "")))
+        skill_tags = str(row.get("skill_tags", "") or "")
+        skills = [{"name": s.strip(), "level": "Mid"} for s in skill_tags.replace(";", ",").split(",") if s.strip()]
+        employees_db[emp_id] = {
+            "id": emp_id,
+            "employee_id": emp_id,
+            "name": row.get("employee_name") or row.get("name"),
+            "employee_name": row.get("employee_name") or row.get("name"),
+            "role": row.get("role", "Specialist"),
+            "skills": skills,
+            "skill_tags": skill_tags,
+            "capacity_hours": int(row.get("capacity_hours_per_week", 40) or 40),
+            "capacity_hours_per_week": int(row.get("capacity_hours_per_week", 40) or 40),
+            "allocated_hours": int(row.get("allocated_hours", 0) or 0),
+            "team": team,
+            "current_team": team,
+            "team_name": team,
+            "email": row.get("email"),
+            "projects": [],
+        }
+        added += 1
+    return added
+
+
+def _load_seed_projects_from_csv(proj_path: Path) -> int:
+    if not proj_path.exists():
+        return 0
+    df = pd.read_csv(proj_path)
+    touched = 0
+    for _, row in df.iterrows():
+        pid = str(row.get("project_id") or row.get("id"))
+        if pid not in projects_db:
+            projects_db[pid] = {
+                "id": pid,
+                "name": row.get("project_name") or row.get("name"),
+                "client": row.get("client"),
+                "description": None,
+                "teams": [],
+                "total_sold_hours": 0,
+                "total_allocated_hours": 0,
+                "status": "Active",
+                "start_date": None,
+                "end_date": None,
             }
+            touched += 1
+        role = str(row.get("role_required", "")).lower()
+        team = infer_team_from_role(role)
+        if team not in projects_db[pid]["teams"] and team != "Pool":
+            projects_db[pid]["teams"].append(team)
+        projects_db[pid]["total_sold_hours"] += int(float(row.get("hours_sold", 0) or 0))
+    return touched
 
-    if proj_path.exists():
-        df = pd.read_csv(proj_path)
-        for _, row in df.iterrows():
-            pid = str(row.get("project_id") or row.get("id"))
-            if pid not in projects_db:
-                projects_db[pid] = {
-                    "id": pid,
-                    "name": row.get("project_name") or row.get("name"),
-                    "client": row.get("client"),
-                    "description": None,
-                    "teams": [],
-                    "total_sold_hours": 0,
-                    "total_allocated_hours": 0,
-                    "status": "Active",
-                    "start_date": None,
-                    "end_date": None,
-                }
-            role = str(row.get("role_required", "")).lower()
-            team = infer_team_from_role(role)
-            if team not in projects_db[pid]["teams"] and team != "Pool":
-                projects_db[pid]["teams"].append(team)
-            projects_db[pid]["total_sold_hours"] += int(float(row.get("hours_sold", 0) or 0))
 
-    rebuild_teams_from_employees(employees_db, teams_db)
-    persist()
+def _ensure_seed_data() -> bool:
+    """Load demo CSV data for any empty collection (handles partial DB + Render restarts)."""
+    if not settings.seed_on_startup:
+        return False
+    emp_path, proj_path = _seed_csv_paths()
+    changed = False
+    if not employees_db:
+        changed = _load_seed_employees_from_csv(emp_path) > 0 or changed
+    if not projects_db:
+        changed = _load_seed_projects_from_csv(proj_path) > 0 or changed
+    if changed:
+        rebuild_teams_from_employees(employees_db, teams_db)
+        persist()
+    return changed
+
 
 @app.on_event("startup")
 async def on_startup():
-    _seed_from_csv_if_empty()
+    _ensure_seed_data()
 
 # Runtime AI settings kept above; remove duplicate if present later
 
@@ -397,7 +422,7 @@ def infer_team_from_role(role: str) -> str:
     return "Pool"
 
 # Seed when empty (after helpers exist) — covers cold starts
-_seed_from_csv_if_empty()
+_ensure_seed_data()
 
 def stable_metric(seed: str, min_val: float, max_val: float) -> float:
     h = sum(ord(c) for c in seed) % 1000
@@ -604,6 +629,8 @@ async def health_check(request: Request):
         "ollama_connected": check_ollama_connection() if provider == "ollama" else False,
         "employees": len(employees_db),
         "projects": len(projects_db),
+        "demo_data_ready": len(employees_db) > 0 and len(projects_db) > 0,
+        "seed_on_startup": settings.seed_on_startup,
         "portfolio_mode": True,
         "ai_usage": ai_usage_snapshot(ip, session_id),
     }
@@ -611,6 +638,8 @@ async def health_check(request: Request):
 # Employee endpoints with team support
 @app.get("/employees")
 async def get_employees(team: Optional[str] = None):
+    if not employees_db:
+        _ensure_seed_data()
     employees_list = list(employees_db.values())
     
     # Filter by team if specified
@@ -1071,6 +1100,8 @@ async def upload_projects_csv(file: UploadFile = File(...)):
 # Projects endpoints
 @app.get("/projects")
 async def get_projects():
+    if not projects_db:
+        _ensure_seed_data()
     return list(projects_db.values())
 
 @app.post("/projects")

@@ -91,8 +91,10 @@ const AIAssistant = () => {
   const inputRef = useRef(null);
 
   useEffect(() => {
-    fetchProjects();
-    fetchAiStatus();
+    useStore.getState().ensureAppReady().then(() => {
+      fetchProjects({ silent: true });
+      fetchAiStatus();
+    });
     const state = location.state;
     if (state?.projectId) {
       setContextProjectId(state.projectId);

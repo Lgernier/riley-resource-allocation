@@ -15,6 +15,7 @@ const Projects = () => {
   const navigate = useNavigate();
   const {
     projects,
+    ensureAppReady,
     fetchProjects,
     deleteProject,
     optimizeProject,
@@ -36,8 +37,8 @@ const Projects = () => {
   const [filterStatus, setFilterStatus] = useState('all');
 
   useEffect(() => {
-    fetchProjects();
-  }, []);
+    ensureAppReady().then(() => fetchProjects({ silent: true }));
+  }, [ensureAppReady, fetchProjects]);
 
   const uniqueClients = [...new Set(projects.map((p) => p.client).filter(Boolean))];
 

@@ -16,6 +16,7 @@ const Teams = () => {
     teams,
     employees,
     projects,
+    ensureAppReady,
     fetchTeams,
     fetchEmployees,
     fetchProjects,
@@ -34,13 +35,12 @@ const Teams = () => {
   const [viewMode, setViewMode] = useState('client'); // 'client' or 'all'
 
   useEffect(() => {
-    const loadData = async () => {
-      await fetchTeams();
-      await fetchEmployees();
-      await fetchProjects();
-    };
-    loadData();
-  }, []);
+    ensureAppReady().then(async () => {
+      await fetchTeams({ silent: true });
+      await fetchEmployees(null, { silent: true });
+      await fetchProjects({ silent: true });
+    });
+  }, [ensureAppReady, fetchTeams, fetchEmployees, fetchProjects]);
 
   useEffect(() => {
     if (selectedTeam && employees) {

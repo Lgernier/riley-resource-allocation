@@ -22,7 +22,7 @@ const inferLevel = (role = '') => {
 };
 
 const ResourcePool = () => {
-  const { employees, teams, fetchEmployees, fetchTeams, createEmployee, loadingStates } = useStore();
+  const { employees, teams, ensureAppReady, fetchEmployees, fetchTeams, createEmployee, loadingStates } = useStore();
   const loading = loadingStates.employees;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -31,9 +31,11 @@ const ResourcePool = () => {
   const [filterTeam, setFilterTeam] = useState('all');
   const [filterLevel, setFilterLevel] = useState('all');
   useEffect(() => {
-    fetchEmployees();
-    fetchTeams();
-  }, []);
+    ensureAppReady().then(async () => {
+      await fetchEmployees(null, { silent: true });
+      await fetchTeams({ silent: true });
+    });
+  }, [ensureAppReady, fetchEmployees, fetchTeams]);
 
   // Mock enhanced employee data with capability graph attributes
   const enhancedEmployees = useMemo(() => {

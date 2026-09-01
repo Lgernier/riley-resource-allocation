@@ -14,9 +14,6 @@ import CreateTaskModal from '../components/modals/CreateTaskModal';
 const Dashboard = () => {
   const navigate = useNavigate();
   const { 
-    fetchProjects, 
-    fetchTeams, 
-    fetchEmployees, 
     fetchUtilizationReport, 
     fetchTasks,
     fetchAllocationsHistory,
@@ -25,6 +22,7 @@ const Dashboard = () => {
     tasks,
     utilization,
     allocationsHistory,
+    appReady,
   } = useStore();
   const [loading, setLoading] = useState(true);
   const [showCSVModal, setShowCSVModal] = useState(false);
@@ -32,13 +30,14 @@ const Dashboard = () => {
   const [showTaskModal, setShowTaskModal] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const loadData = async () => {
       setLoading(true);
       try {
+        await useStore.getState().ensureAppReady();
+        if (cancelled) return;
+        const { fetchTasks, fetchUtilizationReport, fetchAllocationsHistory } = useStore.getState();
         await Promise.all([
-          fetchProjects(),
-          fetchTeams(),
-          fetchEmployees(),
           fetchTasks(),
           fetchUtilizationReport(),
           fetchAllocationsHistory(),
@@ -46,10 +45,13 @@ const Dashboard = () => {
       } catch (error) {
         console.error('Failed to load dashboard data:', error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Calculate actual stats from data
@@ -136,12 +138,13 @@ const Dashboard = () => {
     },
   };
 
-  if (loading) {
+  if (loading || !appReady) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="text-white">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-discord-purple"></div>
-          <p className="mt-4">Loading dashboard...</p>
+        <div className="text-white text-center px-6">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-discord-purple mx-auto"></div>
+          <p className="mt-4">Loading demo data...</p>
+          <p className="mt-2 text-sm text-gray-400">First load after idle can take up to a minute on free hosting.</p>
         </div>
       </div>
     );

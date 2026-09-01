@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import api, { API_URL } from '../services/api';
+import { API_URL } from '../services/api';
+import { useStore } from '../store/useStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiHome,
@@ -38,26 +39,27 @@ const Layout = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const ping = (attempt = 0) => {
-      api.checkHealth()
-        .then(() => {
-          if (!cancelled) setSystemOnline(true);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          // Free Render cold starts can take 30–60s; retry a couple times
-          if (attempt < 2) {
-            setTimeout(() => ping(attempt + 1), 8000);
-          } else {
-            setSystemOnline(false);
-          }
-        });
+
+    const wakeAndLoad = async (attempt = 0) => {
+      try {
+        await useStore.getState().ensureAppReady();
+        if (cancelled) return;
+        setSystemOnline(true);
+      } catch {
+        if (cancelled) return;
+        if (attempt < 4) {
+          setTimeout(() => wakeAndLoad(attempt + 1), 10000);
+        } else {
+          setSystemOnline(false);
+        }
+      }
     };
-    ping();
+
+    wakeAndLoad();
     return () => {
       cancelled = true;
     };
-  }, [location.pathname]);
+  }, []);
 
   const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: FiHome },

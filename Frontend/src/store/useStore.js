@@ -4,6 +4,8 @@ import api from '../services/api';
 import { setAiProvider as saveProviderLocal, setAiModelLocal } from '../services/aiSettings';
 import toast from 'react-hot-toast';
 
+let bootstrapPromise = null;
+
 const emptyLoading = {
   projects: false,
   teams: false,
@@ -34,9 +36,59 @@ const useStore = create(
     aiModel: null,
     aiProvider: null,
     aiThinking: false,
+    appReady: false,
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     setActiveTeam: (team) => set({ activeTeam: team }),
+
+    bootstrapCoreData: async () => {
+      if (bootstrapPromise) {
+        return bootstrapPromise;
+      }
+
+      bootstrapPromise = (async () => {
+        set({ appReady: false });
+
+        const retry = async (fn, attempts = 5, delayMs = 6000) => {
+          let lastError;
+          for (let i = 0; i < attempts; i++) {
+            try {
+              return await fn();
+            } catch (error) {
+              lastError = error;
+              if (i < attempts - 1) {
+                await new Promise((resolve) => setTimeout(resolve, delayMs));
+              }
+            }
+          }
+          throw lastError;
+        };
+
+        await retry(() => api.checkHealth());
+
+        const [projectsRes, teamsRes, employeesRes] = await Promise.all([
+          retry(() => api.getProjects()),
+          retry(() => api.getTeams()),
+          retry(() => api.getEmployees()),
+        ]);
+
+        set({
+          projects: projectsRes.data,
+          teams: teamsRes.data,
+          employees: employeesRes.data,
+          appReady: true,
+        });
+      })().catch((error) => {
+        bootstrapPromise = null;
+        set({ appReady: false });
+        console.error('Failed to bootstrap core data after retries', error);
+        throw error;
+      });
+
+      return bootstrapPromise;
+    },
+
+    ensureAppReady: async () => get().bootstrapCoreData(),
 
     setLoadingKey: (key, value) =>
       set((state) => {
@@ -47,14 +99,14 @@ const useStore = create(
         };
       }),
 
-    fetchProjects: async () => {
+    fetchProjects: async ({ silent = false } = {}) => {
       const { setLoadingKey } = get();
       try {
         setLoadingKey('projects', true);
         const response = await api.getProjects();
         set({ projects: response.data });
       } catch (error) {
-        toast.error('Failed to fetch projects');
+        if (!silent) toast.error('Failed to fetch projects');
         console.error(error);
       } finally {
         setLoadingKey('projects', false);
@@ -90,14 +142,14 @@ const useStore = create(
       }
     },
 
-    fetchTeams: async () => {
+    fetchTeams: async ({ silent = false } = {}) => {
       const { setLoadingKey } = get();
       try {
         setLoadingKey('teams', true);
         const response = await api.getTeams();
         set({ teams: response.data });
       } catch (error) {
-        toast.error('Failed to fetch teams');
+        if (!silent) toast.error('Failed to fetch teams');
       } finally {
         setLoadingKey('teams', false);
       }
@@ -163,14 +215,14 @@ const useStore = create(
       }
     },
 
-    fetchEmployees: async (team = null) => {
+    fetchEmployees: async (team = null, { silent = false } = {}) => {
       const { setLoadingKey } = get();
       try {
         setLoadingKey('employees', true);
         const response = await api.getEmployees(team);
         set({ employees: response.data });
       } catch (error) {
-        toast.error('Failed to fetch employees');
+        if (!silent) toast.error('Failed to fetch employees');
       } finally {
         setLoadingKey('employees', false);
       }
