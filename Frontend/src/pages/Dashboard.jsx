@@ -19,22 +19,11 @@ const Dashboard = () => {
     tasks,
     utilization,
     allocationsHistory,
-    appReady,
   } = useStore();
   const [showCSVModal, setShowCSVModal] = useState(false);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
 
-  if (!appReady) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-white text-center px-6">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-discord-purple mx-auto"></div>
-          <p className="mt-4">Loading demo data...</p>
-        </div>
-      </div>
-    );
-  }
   const activeProjects = projects?.filter(p => p.status !== 'Completed').length || 0;
   const openTasks = tasks?.filter(t => t.status !== 'Completed').length || 0;
   const overallUtilization = utilization?.overall?.utilization || 0;

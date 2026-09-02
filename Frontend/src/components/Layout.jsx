@@ -38,9 +38,7 @@ const Layout = () => {
   const pageTitle = pageTitles[location.pathname.split('/')[1]] || 'Dashboard';
 
   useEffect(() => {
-    useStore.getState().ensureAppReady()
-      .then(() => setSystemOnline(true))
-      .catch(() => setSystemOnline(false));
+    useStore.getState().ensureAppReady();
   }, []);
 
   const navigation = [

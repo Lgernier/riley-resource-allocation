@@ -3,8 +3,20 @@ import { devtools } from 'zustand/middleware';
 import api from '../services/api';
 import { setAiProvider as saveProviderLocal, setAiModelLocal } from '../services/aiSettings';
 import toast from 'react-hot-toast';
+import demoBootstrap from '../data/demoBootstrap.json';
 
 let bootstrapPromise = null;
+
+const applyBootstrapPayload = (data) => ({
+  employees: data.employees || [],
+  projects: data.projects || [],
+  teams: data.teams || [],
+  utilization: data.utilization || null,
+  tasks: data.tasks || [],
+  allocationsHistory: data.allocations_history || data.allocationsHistory || [],
+});
+
+const preloadedDemo = applyBootstrapPayload(demoBootstrap);
 
 const emptyLoading = {
   projects: false,
@@ -22,21 +34,17 @@ const useStore = create(
     loadingStates: { ...emptyLoading },
     loading: false,
 
-    projects: [],
-    teams: [],
-    tasks: [],
-    employees: [],
+    ...preloadedDemo,
     poolResources: [],
     currentProject: null,
-    utilization: null,
     skillsGap: null,
-    allocationsHistory: [],
     aiStatus: null,
     aiModels: [],
     aiModel: null,
     aiProvider: null,
     aiThinking: false,
-    appReady: false,
+    appReady: true,
+    syncedWithServer: false,
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     setActiveTeam: (team) => set({ activeTeam: team }),
@@ -47,43 +55,22 @@ const useStore = create(
       }
 
       bootstrapPromise = (async () => {
-        set({ appReady: false });
+        try {
+          const response = await api.getBootstrap();
+          set({
+            ...applyBootstrapPayload(response.data),
+            appReady: true,
+            syncedWithServer: true,
+          });
+        } catch (error) {
+          console.warn('Server sync failed; showing embedded demo data', error);
+          set({ appReady: true, syncedWithServer: false });
+        }
+      })();
 
-        const retry = async (fn, attempts = 3, delayMs = 800) => {
-          let lastError;
-          for (let i = 0; i < attempts; i++) {
-            try {
-              return await fn();
-            } catch (error) {
-              lastError = error;
-              if (i < attempts - 1) {
-                await new Promise((resolve) => setTimeout(resolve, delayMs));
-              }
-            }
-          }
-          throw lastError;
-        };
-
-        const response = await retry(() => api.getBootstrap());
-        const data = response.data;
-
-        set({
-          employees: data.employees || [],
-          projects: data.projects || [],
-          teams: data.teams || [],
-          utilization: data.utilization || null,
-          tasks: data.tasks || [],
-          allocationsHistory: data.allocations_history || [],
-          appReady: true,
-        });
-      })().catch((error) => {
+      return bootstrapPromise.finally(() => {
         bootstrapPromise = null;
-        set({ appReady: false });
-        console.error('Failed to bootstrap core data after retries', error);
-        throw error;
       });
-
-      return bootstrapPromise;
     },
 
     ensureAppReady: async () => get().bootstrapCoreData(),
