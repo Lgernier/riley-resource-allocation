@@ -616,6 +616,30 @@ def _make_chat_fn(provider: str, api_key: Optional[str]):
         return call_llm(provider, model, messages, api_key=api_key)
     return chat_fn
 
+def _teams_list() -> List[Dict[str, Any]]:
+    teams_list = []
+    for team_name in teams_db.keys():
+        if team_name == "Pool":
+            continue
+        team_members = [
+            emp for emp in employees_db.values()
+            if emp.get("team") == team_name
+            or emp.get("current_team") == team_name
+            or emp.get("team_name") == team_name
+        ]
+        total_capacity = sum(emp.get("capacity_hours", 40) for emp in team_members)
+        total_allocated = sum(emp.get("allocated_hours", 0) for emp in team_members)
+        teams_list.append({
+            "name": team_name,
+            "members": [emp.get("id") or emp.get("employee_id") for emp in team_members],
+            "member_count": len(team_members),
+            "total_capacity": total_capacity,
+            "total_allocated": total_allocated,
+            "utilization": total_allocated / total_capacity if total_capacity > 0 else 0,
+        })
+    return teams_list
+
+
 @app.get("/health")
 async def health_check(request: Request):
     provider = _resolve_provider()
@@ -633,6 +657,22 @@ async def health_check(request: Request):
         "seed_on_startup": settings.seed_on_startup,
         "portfolio_mode": True,
         "ai_usage": ai_usage_snapshot(ip, session_id),
+    }
+
+
+@app.get("/bootstrap")
+async def bootstrap_data():
+    """Single payload for initial SPA load (employees, projects, teams, dashboard stats)."""
+    if not employees_db or not projects_db:
+        _ensure_seed_data()
+    return {
+        "employees": list(employees_db.values()),
+        "projects": list(projects_db.values()),
+        "teams": _teams_list(),
+        "utilization": _utilization_dict(),
+        "tasks": list(tasks_db.values()),
+        "allocations_history": list(reversed(allocations_db[-50:])),
+        "demo_data_ready": len(employees_db) > 0 and len(projects_db) > 0,
     }
 
 # Employee endpoints with team support
@@ -797,30 +837,9 @@ async def get_available_pool():
 # Teams endpoints
 @app.get("/teams")
 async def get_teams():
-    teams_list = []
-    for team_name, team_data in teams_db.items():
-        if team_name != "Pool":  # Don't show Pool as a regular team
-            # Calculate actual values from employees
-            team_members = [
-                emp for emp in employees_db.values()
-                if emp.get("team") == team_name or 
-                   emp.get("current_team") == team_name or
-                   emp.get("team_name") == team_name
-            ]
-            
-            total_capacity = sum(emp.get("capacity_hours", 40) for emp in team_members)
-            total_allocated = sum(emp.get("allocated_hours", 0) for emp in team_members)
-            
-            teams_list.append({
-                "name": team_name,
-                "members": [emp.get("id") or emp.get("employee_id") for emp in team_members],
-                "member_count": len(team_members),
-                "total_capacity": total_capacity,
-                "total_allocated": total_allocated,
-                "utilization": total_allocated / total_capacity if total_capacity > 0 else 0
-            })
-    
-    return teams_list
+    if not employees_db:
+        _ensure_seed_data()
+    return _teams_list()
 
 @app.get("/teams/{team_name}")
 async def get_team(team_name: str):
@@ -1618,6 +1637,14 @@ async def upload_tasks_csv(file: UploadFile = File(...)):
         count += 1
     return {"message": f"Successfully imported {count} tasks", "count": count}
 
+@app.middleware("http")
+async def cache_static_assets(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/assets/") and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
+
+
 # ---- Serve built React SPA (portfolio all-in-one on Render) ----
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 if _STATIC_DIR.exists():
@@ -1628,7 +1655,7 @@ if _STATIC_DIR.exists():
         # Don't shadow API routes that somehow miss (safety)
         api_prefixes = (
             "employees", "projects", "teams", "tasks", "allocate", "ai",
-            "upload", "reports", "health", "docs", "openapi.json", "redoc",
+            "upload", "reports", "health", "bootstrap", "docs", "openapi.json", "redoc",
         )
         if full_path.split("/")[0] in api_prefixes:
             raise HTTPException(status_code=404, detail="Not found")

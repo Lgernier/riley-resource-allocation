@@ -10,7 +10,7 @@ const API_URL =
 
 const api = axios.create({
   baseURL: API_URL,
-  timeout: 90000,
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -104,6 +104,7 @@ const apiService = {
 
   getAllocationsHistory: () => api.get('/allocations/history'),
   checkHealth: () => api.get('/health'),
+  getBootstrap: () => api.get('/bootstrap'),
 
   getAiStatus: () => api.get('/ai/status'),
   getAiModels: () => api.get('/ai/models'),

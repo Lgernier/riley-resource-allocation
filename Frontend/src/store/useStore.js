@@ -49,7 +49,7 @@ const useStore = create(
       bootstrapPromise = (async () => {
         set({ appReady: false });
 
-        const retry = async (fn, attempts = 5, delayMs = 6000) => {
+        const retry = async (fn, attempts = 3, delayMs = 800) => {
           let lastError;
           for (let i = 0; i < attempts; i++) {
             try {
@@ -64,18 +64,16 @@ const useStore = create(
           throw lastError;
         };
 
-        await retry(() => api.checkHealth());
-
-        const [projectsRes, teamsRes, employeesRes] = await Promise.all([
-          retry(() => api.getProjects()),
-          retry(() => api.getTeams()),
-          retry(() => api.getEmployees()),
-        ]);
+        const response = await retry(() => api.getBootstrap());
+        const data = response.data;
 
         set({
-          projects: projectsRes.data,
-          teams: teamsRes.data,
-          employees: employeesRes.data,
+          employees: data.employees || [],
+          projects: data.projects || [],
+          teams: data.teams || [],
+          utilization: data.utilization || null,
+          tasks: data.tasks || [],
+          allocationsHistory: data.allocations_history || [],
           appReady: true,
         });
       })().catch((error) => {

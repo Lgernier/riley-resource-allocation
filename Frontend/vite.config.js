@@ -22,9 +22,10 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
           ui: ['framer-motion', '@headlessui/react', 'react-icons'],
-          charts: ['recharts', 'react-circular-progressbar'],
-          utils: ['axios', 'date-fns', 'zustand']
-        }
+          charts: ['recharts'],
+          progress: ['react-circular-progressbar'],
+          utils: ['axios', 'date-fns', 'zustand'],
+        },
       }
     }
   }

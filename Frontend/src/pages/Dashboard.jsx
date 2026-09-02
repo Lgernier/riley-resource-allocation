@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FiUsers, FiFolder, FiCheckSquare, FiTrendingUp, FiAlertCircle, FiUpload } from 'react-icons/fi';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
@@ -13,48 +13,28 @@ import CreateTaskModal from '../components/modals/CreateTaskModal';
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { 
-    fetchUtilizationReport, 
-    fetchTasks,
-    fetchAllocationsHistory,
-    projects, 
-    teams, 
+  const {
+    projects,
+    teams,
     tasks,
     utilization,
     allocationsHistory,
     appReady,
   } = useStore();
-  const [loading, setLoading] = useState(true);
   const [showCSVModal, setShowCSVModal] = useState(false);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        await useStore.getState().ensureAppReady();
-        if (cancelled) return;
-        const { fetchTasks, fetchUtilizationReport, fetchAllocationsHistory } = useStore.getState();
-        await Promise.all([
-          fetchTasks(),
-          fetchUtilizationReport(),
-          fetchAllocationsHistory(),
-        ]);
-      } catch (error) {
-        console.error('Failed to load dashboard data:', error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    loadData();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Calculate actual stats from data
+  if (!appReady) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-white text-center px-6">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-discord-purple mx-auto"></div>
+          <p className="mt-4">Loading demo data...</p>
+        </div>
+      </div>
+    );
+  }
   const activeProjects = projects?.filter(p => p.status !== 'Completed').length || 0;
   const openTasks = tasks?.filter(t => t.status !== 'Completed').length || 0;
   const overallUtilization = utilization?.overall?.utilization || 0;
@@ -137,18 +117,6 @@ const Dashboard = () => {
       opacity: 1,
     },
   };
-
-  if (loading || !appReady) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-white text-center px-6">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-discord-purple mx-auto"></div>
-          <p className="mt-4">Loading demo data...</p>
-          <p className="mt-2 text-sm text-gray-400">First load after idle can take up to a minute on free hosting.</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <motion.div

@@ -1,13 +1,23 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import Layout from './components/Layout';
-import Dashboard from './pages/Dashboard';
-import Projects from './pages/Projects';
-import Teams from './pages/Teams';
-import ResourcePool from './pages/ResourcePool';
-import AIAssistant from './pages/AIAssistant';
-import Integrations from './pages/Integrations';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Projects = lazy(() => import('./pages/Projects'));
+const Teams = lazy(() => import('./pages/Teams'));
+const ResourcePool = lazy(() => import('./pages/ResourcePool'));
+const AIAssistant = lazy(() => import('./pages/AIAssistant'));
+const Integrations = lazy(() => import('./pages/Integrations'));
+
+const PageLoader = () => (
+  <div className="flex items-center justify-center h-full">
+    <div className="text-white text-center px-6">
+      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-discord-purple mx-auto" />
+      <p className="mt-3 text-sm text-gray-400">Loading...</p>
+    </div>
+  </div>
+);
 
 function App() {
   return (
@@ -36,16 +46,58 @@ function App() {
             },
           }}
         />
-        
+
         <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<Dashboard />} />
-            <Route path="projects" element={<Projects />} />
-            <Route path="teams" element={<Teams />} />
-            <Route path="resources" element={<ResourcePool />} />
-            <Route path="ai-assistant" element={<AIAssistant />} />
-            <Route path="integrations" element={<Integrations />} />
+            <Route
+              path="dashboard"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Dashboard />
+                </Suspense>
+              }
+            />
+            <Route
+              path="projects"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Projects />
+                </Suspense>
+              }
+            />
+            <Route
+              path="teams"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Teams />
+                </Suspense>
+              }
+            />
+            <Route
+              path="resources"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <ResourcePool />
+                </Suspense>
+              }
+            />
+            <Route
+              path="ai-assistant"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <AIAssistant />
+                </Suspense>
+              }
+            />
+            <Route
+              path="integrations"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Integrations />
+                </Suspense>
+              }
+            />
             <Route path="analytics" element={<Navigate to="/dashboard" replace />} />
             <Route path="tasks" element={<Navigate to="/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

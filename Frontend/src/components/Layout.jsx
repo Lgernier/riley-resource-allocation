@@ -38,27 +38,9 @@ const Layout = () => {
   const pageTitle = pageTitles[location.pathname.split('/')[1]] || 'Dashboard';
 
   useEffect(() => {
-    let cancelled = false;
-
-    const wakeAndLoad = async (attempt = 0) => {
-      try {
-        await useStore.getState().ensureAppReady();
-        if (cancelled) return;
-        setSystemOnline(true);
-      } catch {
-        if (cancelled) return;
-        if (attempt < 4) {
-          setTimeout(() => wakeAndLoad(attempt + 1), 10000);
-        } else {
-          setSystemOnline(false);
-        }
-      }
-    };
-
-    wakeAndLoad();
-    return () => {
-      cancelled = true;
-    };
+    useStore.getState().ensureAppReady()
+      .then(() => setSystemOnline(true))
+      .catch(() => setSystemOnline(false));
   }, []);
 
   const navigation = [
